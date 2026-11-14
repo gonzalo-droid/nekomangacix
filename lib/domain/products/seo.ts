@@ -1,5 +1,6 @@
 import type { Product } from '@/lib/products';
 import { PRODUCT_TYPE_LABELS } from '@/lib/constants/productTypes';
+import { RETURN_DAYS } from '@/lib/content/policies';
 import { SITE_NAME, absoluteUrl } from '@/lib/site';
 
 const AVAILABILITY_TEXT: Record<Product['stockStatus'], string> = {
@@ -68,6 +69,30 @@ export function productSeoDescription(product: Product): string {
   return `Compra ${product.title} (${typeAndEditorial(product)}) en ${SITE_NAME}. ${closing}`;
 }
 
+/**
+ * Política de devolución, la misma de los términos (`/terms#devoluciones`):
+ * `RETURN_DAYS` días con el costo de envío a cargo del cliente, y las preventas
+ * no se devuelven una vez confirmado el pedido. Google la pide en las fichas
+ * con precio y avisa en Search Console cuando falta.
+ */
+function returnPolicyJsonLd(product: Product): Record<string, unknown> {
+  const base = {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'PE',
+    merchantReturnLink: absoluteUrl('/terms#devoluciones'),
+  };
+  if (product.stockStatus === 'preorder') {
+    return { ...base, returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted' };
+  }
+  return {
+    ...base,
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: RETURN_DAYS,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+  };
+}
+
 /** Datos estructurados de producto: es lo que alimenta el precio y la disponibilidad en Google. */
 export function productJsonLd(product: Product): Record<string, unknown> {
   const url = absoluteUrl(productPath(product.slug));
@@ -92,6 +117,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       availability: AVAILABILITY_SCHEMA[product.stockStatus] ?? 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: SITE_NAME },
+      hasMerchantReturnPolicy: returnPolicyJsonLd(product),
     },
   };
 }
