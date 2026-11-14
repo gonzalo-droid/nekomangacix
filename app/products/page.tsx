@@ -11,7 +11,7 @@ import {
   type CatalogQuery,
 } from '@/lib/domain/products/catalog';
 import { describeCatalogView } from '@/lib/domain/products/catalogSeo';
-import { getAvailableCountries } from '@/lib/domain/products/availability';
+import { getCatalogOverview } from '@/lib/domain/products/availability';
 import { pageMetadata } from '@/lib/seo';
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const query = parseCatalogQuery(await searchParams);
-  const view = describeCatalogView(query, await getAvailableCountries());
+  const view = describeCatalogView(query, await getCatalogOverview());
   return pageMetadata(view);
 }
 
@@ -58,7 +58,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   // Búsqueda sin coincidencias exactas: se ofrecen los más parecidos en vez
   // de una página vacía (errores de tipeo, nombres alternativos).
   const similar = query.search && total === 0 ? await querySimilarProducts(query.search) : [];
-  const { heading } = describeCatalogView(query, await getAvailableCountries());
+  const { heading } = describeCatalogView(query, await getCatalogOverview());
 
   return (
     <Suspense fallback={null}>

@@ -1,6 +1,17 @@
 import { unstable_cache } from 'next/cache';
 import { COUNTRIES, COUNTRY_CODES, type CountryCode } from '@/lib/constants/countries';
-import { parseCatalogQuery, queryCatalogFacets } from './catalog';
+import { parseCatalogQuery, queryCatalogFacets, type FacetCounts } from './catalog';
+
+/**
+ * Conteos del catálogo completo, sin filtros: cuántos productos activos hay por
+ * tipo, país, editorial y disponibilidad. Con ellos el catálogo y el sitemap
+ * deciden qué vistas tienen productos y merecen estar en Google.
+ */
+export const getCatalogOverview = unstable_cache(
+  async (): Promise<FacetCounts> => queryCatalogFacets(parseCatalogQuery({})),
+  ['catalog-overview'],
+  { revalidate: 300, tags: ['products'] },
+);
 
 /**
  * Países que hoy tienen al menos un producto activo.
@@ -11,7 +22,7 @@ import { parseCatalogQuery, queryCatalogFacets } from './catalog';
  */
 export const getAvailableCountries = unstable_cache(
   async (): Promise<CountryCode[]> => {
-    const facets = await queryCatalogFacets(parseCatalogQuery({}));
+    const facets = await getCatalogOverview();
     return COUNTRY_CODES.filter((code) => (facets.country[code] ?? 0) > 0);
   },
   ['catalog-available-countries'],

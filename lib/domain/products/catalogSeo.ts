@@ -1,7 +1,13 @@
-import { COUNTRIES, type CountryCode } from '@/lib/constants/countries';
+import { COUNTRIES, COUNTRY_CODES } from '@/lib/constants/countries';
 import { ALL_EDITORIALS } from '@/lib/constants/editorials';
 import type { ProductType } from '@/lib/constants/productTypes';
-import { DEFAULT_SORT, isDefaultQuery, type CatalogQuery } from './catalog';
+import {
+  DEFAULT_SORT,
+  isDefaultQuery,
+  parseCatalogQuery,
+  type CatalogQuery,
+  type FacetCounts,
+} from './catalog';
 
 export interface CatalogSeo {
   /** Sin la marca. */
@@ -68,6 +74,19 @@ function notIndexable(): CatalogSeo {
 }
 
 /**
+ * Una vista de un solo filtro sin productos es una página vacía: Google la
+ * trata como un 404 blando. Mientras siga vacía se queda fuera del índice,
+ * con su título propio, y vuelve sola cuando entra el primer producto.
+ *
+ * Si los conteos llegaron vacíos (la consulta falló) no se sabe nada, y es
+ * mejor dejar la vista como estaba que sacar del índice todo el catálogo.
+ */
+function withProducts(view: CatalogSeo, count: number | undefined, overview: FacetCounts): CatalogSeo {
+  if (overview.total === 0 || (count ?? 0) > 0) return view;
+  return { ...view, path: null, index: false };
+}
+
+/**
  * Qué decirle a los buscadores sobre una vista del catálogo.
  *
  * Los filtros se combinan de miles de formas y casi todas son la misma lista
@@ -79,12 +98,10 @@ function notIndexable(): CatalogSeo {
  *
  * El valor del filtro llega de la URL, así que solo se aceptan valores de
  * listas conocidas: nadie debe poder fabricar una página indexable con un
- * título arbitrario enlazando `?editorial=cualquier-cosa`.
+ * título arbitrario enlazando `?editorial=cualquier-cosa`. Y solo se indexa si
+ * hoy tiene productos, según `overview` (los conteos del catálogo completo).
  */
-export function describeCatalogView(
-  q: CatalogQuery,
-  availableCountries: readonly CountryCode[],
-): CatalogSeo {
+export function describeCatalogView(q: CatalogQuery, overview: FacetCounts): CatalogSeo {
   if (isDefaultQuery(q)) return BASE;
 
   const hasFreeFilters =
@@ -99,30 +116,44 @@ export function describeCatalogView(
 
   if (q.types.length === 1) {
     const view = TYPE_VIEWS[q.types[0]];
-    return { ...view, heading: view.title, path: `/products?type=${q.types[0]}`, index: true };
+    return withProducts(
+      { ...view, heading: view.title, path: `/products?type=${q.types[0]}`, index: true },
+      overview.type[q.types[0]],
+      overview,
+    );
   }
 
   if (q.stock.length === 1) {
     const view = STOCK_VIEWS[q.stock[0]];
     if (!view) return notIndexable();
-    return { ...view, heading: view.title, path: `/products?stock=${q.stock[0]}`, index: true };
+    return withProducts(
+      { ...view, heading: view.title, path: `/products?stock=${q.stock[0]}`, index: true },
+      overview.stock[q.stock[0]],
+      overview,
+    );
   }
 
   if (q.editorials.length === 1) {
     const editorial = q.editorials[0];
     if (!ALL_EDITORIALS.includes(editorial)) return notIndexable();
     const title = `Catálogo ${editorial} en Perú`;
-    return {
-      title,
-      heading: `Catálogo ${editorial}`,
-      description: `Todos los títulos de ${editorial} disponibles en Perú, en stock y en preventa. ${SHIPPING}`,
-      path: `/products?editorial=${encodeURIComponent(editorial)}`,
-      index: true,
-    };
+    return withProducts(
+      {
+        title,
+        heading: `Catálogo ${editorial}`,
+        description: `Todos los títulos de ${editorial} disponibles en Perú, en stock y en preventa. ${SHIPPING}`,
+        path: `/products?editorial=${encodeURIComponent(editorial)}`,
+        index: true,
+      },
+      overview.editorial[editorial],
+      overview,
+    );
   }
 
   const country = q.countries[0];
-  if (!country || !availableCountries.includes(country)) return notIndexable();
+  // Un país sin productos no tiene ni título propio: los textos del sitio solo
+  // nombran los países que hoy tienen catálogo.
+  if (!country || !((overview.country[country] ?? 0) > 0)) return notIndexable();
   const countryName = COUNTRIES[country].name;
   const title = `Manga y coleccionables de ${countryName}`;
   return {
@@ -132,4 +163,23 @@ export function describeCatalogView(
     path: `/products?country=${country}`,
     index: true,
   };
+}
+
+/**
+ * Rutas de todas las vistas del catálogo que hoy se indexan, para el sitemap.
+ * Pasan por `describeCatalogView`: el sitemap no puede listar una vista que la
+ * propia página marque `noindex`, ni olvidarse de una que se indexa.
+ */
+export function indexableCatalogPaths(overview: FacetCounts): string[] {
+  const candidates: Record<string, string>[] = [
+    ...(Object.keys(TYPE_VIEWS) as ProductType[]).map((type) => ({ type })),
+    ...Object.keys(STOCK_VIEWS).map((stock) => ({ stock })),
+    ...ALL_EDITORIALS.map((editorial) => ({ editorial })),
+    ...COUNTRY_CODES.map((country) => ({ country })),
+  ];
+  const paths = candidates
+    .map((params) => describeCatalogView(parseCatalogQuery(params), overview))
+    .filter((view) => view.index && view.path)
+    .map((view) => view.path as string);
+  return [...new Set(paths)];
 }
