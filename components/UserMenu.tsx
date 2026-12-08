@@ -40,9 +40,10 @@ export default function UserMenu() {
     return (
       <Link
         href="/auth/login"
-        className="flex items-center gap-1.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-[#2b496d] dark:hover:text-[#5a7a9e] transition-colors"
+        aria-label="Ingresar"
+        className="flex items-center gap-1.5 min-h-11 min-w-11 justify-center text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-[#2b496d] dark:hover:text-[#5a7a9e] transition-colors"
       >
-        <LogIn size={18} />
+        <LogIn size={18} aria-hidden="true" />
         <span className="hidden lg:inline">Ingresar</span>
       </Link>
     );
