@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import type { Product } from './products';
 import { products as staticProducts } from './products';
@@ -101,7 +102,8 @@ export async function getFeaturedProductsByCountry(): Promise<
   return Object.values(grouped).some((v) => v.length > 0) ? grouped : empty;
 }
 
-export async function getProductBySlugServer(slug: string): Promise<Product | null> {
+// `cache`: la ficha lo pide 3 veces por render (metadata, página, relacionados).
+export const getProductBySlugServer = cache(async (slug: string): Promise<Product | null> => {
   const supabase = getClient();
   if (supabase) {
     try {
@@ -115,7 +117,7 @@ export async function getProductBySlugServer(slug: string): Promise<Product | nu
     } catch { /* fall through */ }
   }
   return staticProducts.find((p) => p.slug === slug) ?? null;
-}
+});
 
 /**
  * Ordena relacionados por score: serie (100) > demografía (30) > editorial (10) >
@@ -144,25 +146,25 @@ export async function getRelatedProductsServer(slug: string, limit = 6): Promise
       if (product.series) {
         const { data: seriesData } = await supabase
           .from('products')
-          .select('*')
+          .select(CARD_COLUMNS)
           .eq('is_active', true)
           .eq('series', product.series)
           .neq('slug', slug);
-        if (seriesData) candidates.push(...(seriesData as Record<string, unknown>[]));
+        if (seriesData) candidates.push(...(seriesData as unknown as Record<string, unknown>[]));
       }
 
       // 2. Fill remaining slots with same editorial/type
       if (candidates.length < limit * 3) {
         const { data: fillData } = await supabase
           .from('products')
-          .select('*')
+          .select(CARD_COLUMNS)
           .eq('is_active', true)
           .neq('slug', slug)
           .eq('editorial', product.editorial)
           .limit(limit * 4);
         if (fillData) {
           const existing = new Set(candidates.map((c) => c.slug as string));
-          for (const p of fillData as Record<string, unknown>[]) {
+          for (const p of fillData as unknown as Record<string, unknown>[]) {
             if (!existing.has(p.slug as string)) candidates.push(p);
           }
         }

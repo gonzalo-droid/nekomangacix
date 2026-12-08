@@ -32,6 +32,8 @@ function revalidateProductCaches() {
   revalidatePath('/');
   revalidatePath('/products');
   revalidatePath('/sitemap.xml');
+  // Todas las fichas: importaciones y ediciones en bloque tocan muchos slugs
+  revalidatePath('/products/[slug]', 'page');
   // Invalida el unstable_cache de la vista por defecto del catálogo
   revalidateTag('products', 'max');
 }

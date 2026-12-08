@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { verifyAdminRequest } from '@/lib/adminAuth';
 
@@ -46,6 +47,10 @@ export async function POST(req: NextRequest) {
     .select('id');
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  revalidatePath('/products/[slug]', 'page');
+  revalidatePath('/products');
+  revalidateTag('products', 'max');
 
   return NextResponse.json({ ok: true, updated: data?.length ?? 0 });
 }

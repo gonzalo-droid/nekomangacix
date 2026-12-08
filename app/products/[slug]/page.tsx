@@ -20,10 +20,11 @@ import ProductDetailClient from './ProductDetailClient';
 
 type Props = { params: Promise<{ slug: string }> };
 
-// ISR: revalida cada 60 segundos para reflejar cambios del admin sin rebuild.
-// Esto sigue valiendo para los productos ya publicados: precio, stock, imágenes
-// y descripción se actualizan solos dentro del minuto.
-export const revalidate = 60;
+// ISR: revalida cada hora. Los cambios hechos desde el admin invalidan la ficha
+// al instante (revalidatePath en las rutas de /api/admin/products); la hora solo
+// cubre ediciones hechas directo en Supabase o por scripts. Con 60 s, los bots
+// regeneraban 6k fichas sin parar y agotaban el Disk IO de Supabase.
+export const revalidate = 3600;
 
 // Solo existen los slugs que `generateStaticParams` devolvió en el build.
 // Cualquier otro devuelve un 404 de verdad, en vez del 200 con cuerpo de 404 que
