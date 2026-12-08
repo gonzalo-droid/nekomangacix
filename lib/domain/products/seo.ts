@@ -63,8 +63,11 @@ export function productSeoDescription(product: Product): string {
 
   const description = meaningfulDescription(product);
   if (description) {
-    const lead = truncate(description, DESCRIPTION_BUDGET);
-    return `${/[.!?…]$/.test(lead) ? lead : `${lead}.`} ${closing}`;
+    // El título va delante porque los tomos de una serie comparten sinopsis y,
+    // sin él, todas sus fichas tenían la misma descripción.
+    const prefix = `${product.title}: `;
+    const lead = truncate(description, Math.max(50, DESCRIPTION_BUDGET - prefix.length));
+    return `${prefix}${/[.!?…]$/.test(lead) ? lead : `${lead}.`} ${closing}`;
   }
   return `Compra ${product.title} (${typeAndEditorial(product)}) en ${SITE_NAME}. ${closing}`;
 }
