@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { getCatalogOverview } from '@/lib/domain/products/availability';
+import { indexableCatalogPaths } from '@/lib/domain/products/catalogSeo';
 import { getProductSitemapEntries } from '@/lib/productsServer';
 import { absoluteUrl } from '@/lib/site';
 
@@ -10,10 +12,6 @@ type Entry = MetadataRoute.Sitemap[number];
 const STATIC_ROUTES: Entry[] = [
   { url: absoluteUrl('/'),                         changeFrequency: 'daily',   priority: 1.0 },
   { url: absoluteUrl('/products'),                 changeFrequency: 'daily',   priority: 0.9 },
-  { url: absoluteUrl('/products?stock=preorder'),  changeFrequency: 'daily',   priority: 0.7 },
-  { url: absoluteUrl('/products?stock=in_stock'),  changeFrequency: 'daily',   priority: 0.7 },
-  { url: absoluteUrl('/products?type=manga'),      changeFrequency: 'daily',   priority: 0.7 },
-  { url: absoluteUrl('/products?type=figure'),     changeFrequency: 'weekly',  priority: 0.6 },
   { url: absoluteUrl('/events'),                   changeFrequency: 'weekly',  priority: 0.6 },
   { url: absoluteUrl('/about'),                    changeFrequency: 'monthly', priority: 0.5 },
   { url: absoluteUrl('/contact'),                  changeFrequency: 'monthly', priority: 0.5 },
@@ -24,6 +22,15 @@ const STATIC_ROUTES: Entry[] = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Las vistas del catálogo con página propia (un tipo, preventas, en stock,
+  // una editorial, un país), solo las que hoy tienen productos: la misma regla
+  // que aplica la página al decidir su `index`/`noindex`.
+  const catalogRoutes: Entry[] = indexableCatalogPaths(await getCatalogOverview()).map((path) => ({
+    url: absoluteUrl(path),
+    changeFrequency: 'daily',
+    priority: 0.7,
+  }));
+
   // Misma fuente que decide qué fichas existen (`generateStaticParams`).
   const products = await getProductSitemapEntries();
   const productRoutes: Entry[] = products.map(({ slug, updatedAt }) => ({
@@ -33,5 +40,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...STATIC_ROUTES, ...productRoutes];
+  return [...STATIC_ROUTES, ...catalogRoutes, ...productRoutes];
 }

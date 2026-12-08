@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import Filters from '@/components/Filters';
@@ -89,18 +89,25 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
     [router, pathname, searchParams],
   );
 
-  const goToPage = useCallback(
+  const pageHref = useCallback(
     (page: number) => {
       const params = new URLSearchParams(searchParams.toString());
       if (page <= 1) params.delete('page');
       else params.set('page', String(page));
       const qs = params.toString();
+      return qs ? `${pathname}?${qs}` : pathname;
+    },
+    [pathname, searchParams],
+  );
+
+  const goToPage = useCallback(
+    (page: number) => {
       startTransition(() => {
-        router.push(qs ? `${pathname}?${qs}` : pathname);
+        router.push(pageHref(page));
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     },
-    [router, pathname, searchParams],
+    [router, pageHref],
   );
 
   // ── Inputs de texto: se escriben libres y se mandan a la URL con retardo ──
@@ -321,6 +328,7 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
                 <Pagination
                   totalPages={totalPages}
                   currentPage={query.page}
+                  hrefFor={pageHref}
                   onChange={goToPage}
                 />
               )}
@@ -373,10 +381,12 @@ function useDebouncedCallback<A extends unknown[]>(
 function Pagination({
   totalPages,
   currentPage,
+  hrefFor,
   onChange,
 }: {
   totalPages: number;
   currentPage: number;
+  hrefFor: (p: number) => string;
   onChange: (p: number) => void;
 }) {
   const pages = useMemo(() => {
@@ -395,50 +405,59 @@ function Pagination({
     return out;
   }, [totalPages, currentPage]);
 
+  // Enlaces reales para que Google recorra las páginas; el clic normal sigue
+  // navegando en el cliente (con transición y scroll arriba). Ctrl/⌘-clic abre
+  // otra pestaña como cualquier enlace.
+  const go = (p: number) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onChange(p);
+  };
+
+  const edge =
+    'inline-flex items-center px-4 min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 transition-colors';
+
   return (
-    <div className="flex justify-center gap-2 mt-12 flex-wrap">
-      <button
-        type="button"
-        onClick={() => onChange(Math.max(1, currentPage - 1))}
-        disabled={currentPage === 1}
-        className="px-4 min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        aria-label="Página anterior"
-      >
-        ← Anterior
-      </button>
+    <nav aria-label="Paginación" className="flex justify-center gap-2 mt-12 flex-wrap">
+      {currentPage > 1 ? (
+        <a href={hrefFor(currentPage - 1)} onClick={go(currentPage - 1)} rel="prev" className={`${edge} hover:bg-gray-50 dark:hover:bg-gray-700`}>
+          ← Anterior
+        </a>
+      ) : (
+        <span aria-disabled="true" className={`${edge} opacity-50 cursor-not-allowed`}>← Anterior</span>
+      )}
 
       <div className="flex items-center gap-1">
         {pages.map((p, i) =>
           p === '...' ? (
             <span key={`ellipsis-${i}`} className="w-10 h-10 flex items-center justify-center text-gray-400">…</span>
           ) : (
-            <button
+            <a
               key={p}
-              type="button"
-              onClick={() => onChange(p)}
-              className={`w-11 h-11 rounded-lg text-sm transition-colors ${
+              href={hrefFor(p)}
+              onClick={go(p)}
+              className={`w-11 h-11 inline-flex items-center justify-center rounded-lg text-sm transition-colors ${
                 currentPage === p
                   ? 'bg-[#2b496d] text-white font-semibold'
                   : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
               }`}
+              aria-label={`Página ${p}`}
               aria-current={currentPage === p ? 'page' : undefined}
             >
               {p}
-            </button>
+            </a>
           )
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => onChange(Math.min(totalPages, currentPage + 1))}
-        disabled={currentPage === totalPages}
-        className="px-4 min-h-11 rounded-lg border border-gray-300 dark:border-gray-600 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        aria-label="Próxima página"
-      >
-        Siguiente →
-      </button>
-    </div>
+      {currentPage < totalPages ? (
+        <a href={hrefFor(currentPage + 1)} onClick={go(currentPage + 1)} rel="next" className={`${edge} hover:bg-gray-50 dark:hover:bg-gray-700`}>
+          Siguiente →
+        </a>
+      ) : (
+        <span aria-disabled="true" className={`${edge} opacity-50 cursor-not-allowed`}>Siguiente →</span>
+      )}
+    </nav>
   );
 }
 

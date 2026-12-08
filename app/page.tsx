@@ -9,16 +9,25 @@ import JsonLd from '@/components/JsonLd';
 import NextEventSection from '@/components/home/NextEventSection';
 import OrderPoliciesSection from '@/components/home/OrderPoliciesSection';
 import StoreSection from '@/components/home/StoreSection';
-import { siteJsonLd } from '@/lib/seo';
+import { pageMetadata, siteJsonLd } from '@/lib/seo';
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
 
-export const metadata: Metadata = {
-  // `absolute`: el título del home ya lleva la marca; sin esto la plantilla del
-  // layout la agregaba otra vez al final.
-  title: { absolute: `${SITE_NAME} — ${SITE_TAGLINE}` },
+const HOME_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+
+// El `og:url` del home no puede venir del layout: su `url: './'` resuelto
+// sobre la raíz salía como `https://www.nekomangacix.com/index`.
+const homeMetadata = pageMetadata({
+  title: HOME_TITLE,
   description:
     'Catálogo de manga en español y figuras coleccionables originales. Compra en stock o reserva en preventa. Envíos a todo el Perú.',
-  alternates: { canonical: '/' },
+  path: '/',
+});
+
+export const metadata: Metadata = {
+  ...homeMetadata,
+  // `absolute`: el título del home ya lleva la marca; sin esto la plantilla del
+  // layout la agregaba otra vez al final.
+  title: { absolute: HOME_TITLE },
 };
 
 function HomeSectionsFallback() {

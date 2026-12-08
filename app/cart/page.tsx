@@ -31,6 +31,7 @@ import {
   Truck,
   MessageCircle,
   ArrowLeft,
+  ArrowDown,
   Clock,
   Info,
   Tag,
@@ -591,12 +592,22 @@ export default function CartPage() {
               pickup={Boolean(shippingZone?.pickup)}
             />
 
-          <Link
-              href="/products"
-              className="inline-flex items-center gap-1.5 min-h-11 text-[#2b496d] dark:text-neko-navy-ink hover:text-[#ec4899] text-sm font-semibold transition-colors"
-            >
-              <ArrowLeft size={14} /> Continuar comprando
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <Link
+                href="/products"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-11 text-[#2b496d] dark:text-neko-navy-ink hover:text-[#ec4899] text-sm font-semibold transition-colors"
+              >
+                <ArrowLeft size={14} /> Continuar comprando
+              </Link>
+              {/* En móvil el formulario queda debajo de las sugerencias: este
+                  atajo lleva directo a él a quien ya decidió. */}
+              <a
+                href="#tus-datos"
+                className="lg:hidden inline-flex items-center gap-1.5 whitespace-nowrap min-h-11 px-4 rounded-lg bg-[#2b496d] text-white text-sm font-semibold hover:bg-[#1f3652] transition-colors"
+              >
+                Completar pedido <ArrowDown size={14} aria-hidden="true" />
+              </a>
+            </div>
           </section>
 
           {/* Sugerencias arriba, junto a la barra de envío gratis: es donde
@@ -604,7 +615,7 @@ export default function CartPage() {
           <CartSuggestions items={items} />
 
           {/* Datos de contacto */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-white/5 rounded-2xl shadow-sm p-6 space-y-3">
+          <div id="tus-datos" className="scroll-mt-24 bg-white dark:bg-gray-900 border border-gray-100 dark:border-white/5 rounded-2xl shadow-sm p-6 space-y-3">
             <h2 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2"><StepNumber n={2} />Tus datos y entrega</h2>
             <div>
               <label htmlFor="cliente-nombre" className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">

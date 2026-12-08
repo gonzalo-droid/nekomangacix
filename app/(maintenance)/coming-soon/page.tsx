@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import ComingSoonClient from './ComingSoonClient'
 
 export const metadata: Metadata = {
-  title: 'Próximamente · NEKO MANGA CIX',
+  // La plantilla del layout agrega la marca.
+  title: 'Próximamente',
   description: 'Estamos trabajando en algo increíble. ¡Vuelve pronto!',
   robots: { index: false, follow: false },
 }
