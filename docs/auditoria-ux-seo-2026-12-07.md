@@ -193,3 +193,59 @@ Las tandas 1 y 5 son casi todo líneas sueltas y atacan los dos problemas de má
 impacto que dependen del código: la indexación del catálogo y el abandono en el
 carrito móvil. Las tandas 2 y 3 dependen de ti (Vercel y datos) y conviene
 arrancarlas en paralelo.
+
+---
+
+# Corrección — tandas 1 y 5 (2026-12-08)
+
+En la rama `audit/ux-seo-2026-12-07`, sin push. Verificado en el dev server
+(`localhost:3100`) y con `npm run build`. **Nada de esto está en producción
+todavía.**
+
+## Qué cambió
+
+| Hallazgo | Arreglo | Commit |
+|---|---|---|
+| Vistas vacías indexables, og:url `/index`, devolución en el Offer, título de `/coming-soon` | Merge de `seo/auditoria` (4 commits del 13-nov) | `cb00bc2` |
+| Metadata del catálogo en el `<body>` | `htmlLimitedBots` en `next.config.ts`: la lista de Next más `Googlebot` | `8a4da0c` |
+| Paginación sin enlaces | `<nav aria-label="Paginación">` con `<a href="?page=N">`, `rel="prev/next"`; el clic normal sigue siendo navegación del cliente y Ctrl/⌘-clic abre otra pestaña | `f6d90d9` |
+| Descripción idéntica entre tomos | La descripción empieza con el título del tomo ("CHAINSAW MAN 05: …") | `861f1c0` |
+| "Ingresar" sin nombre en tablet | `aria-label="Ingresar"`, ícono `aria-hidden` y área de 44×44 | `fef6313` |
+| "Confirmar pedido" a casi 3 pantallas en el carrito móvil | Botón "Completar pedido ↓" junto a "Continuar comprando" (solo móvil) que salta al formulario; las sugerencias se quedan donde estaban, que fue una decisión anterior | `2eff9cc` |
+| Primer producto del home a 1,4 pantallas | En móvil y tablet se oculta la tarjeta decorativa del logo; la tarjeta con fecha de un evento se queda | `3653d62` |
+
+## Antes / Después
+
+| Medición | Antes (producción) | Después (dev) |
+|---|---|---|
+| `/products` con Googlebot: `<title>` respecto de `</head>` | byte 93 078, después del head (1 712) | byte 2 779, dentro del head (4 700) |
+| `/products` con Googlebot: canónica | en el body | en el head (byte 8 834 < 10 283) |
+| Enlaces `?page=` en el HTML del catálogo | 0 | `?page=2`, `?page=3`, `?page=335` |
+| Meta description de `chainsaw-man-05` y `-06` | idénticas | distintas (empiezan con el título) |
+| Home 375 px: y del primer producto | 1 146 | 840 (la sección de productos asoma en el primer pantallazo) |
+| Carrito 375 px: distancia al formulario | scroll de 1 408 px | 1 toque (el formulario queda en y=96) |
+| axe a 768 px en `/products?stock=preorder` | `link-name` [serious] | 0 |
+
+| Área | Antes | Después |
+|---|---|---|
+| Accesibilidad | 3 | 4 |
+| Responsive / Adaptativo | 3 | 3 (faltan los filtros de tablet, tanda 7) |
+| Usabilidad | 3 | 3 (falta la búsqueda sin callejón, tanda 4) |
+| SEO técnico | 3 | 4 |
+| Indexación / cobertura | 3 | 4 |
+
+## Verificación
+
+- `tsc --noEmit` limpio. `npm run build` compila y genera las 6 065 páginas.
+- Lint: 10 errores y 12 avisos, igual que antes (todos preexistentes).
+- Clic en "Página 2": la URL cambia a `?page=2` sin recargar, `aria-current` en 2 y aparece "← Anterior" con `/products`.
+- Sin desborde a 320 y 375 px en el carrito con el botón nuevo.
+
+## No verificado
+
+- El comportamiento real de Google: solo se puede confirmar después del despliegue, con la inspección de URL de Search Console.
+- Que los usuarios normales sigan recibiendo la metadata en streaming. No cambia nada para ellos: `htmlLimitedBots` solo afecta a los bots de la lista.
+
+## Lo que sigue
+
+Tandas 2 y 3 (tuyas: Vercel y portadas), y tandas 4, 6 y 7 en el código.
