@@ -79,7 +79,9 @@ function SlideArt({ slide, priority }: { slide: HeroSlide; priority: boolean }) 
     );
   }
   return (
-    <div className="relative isolate w-full aspect-[5/4] rounded-3xl overflow-hidden flex items-center justify-center bg-gradient-to-br from-[#0a0a0f] via-[#1a1a2e] to-[#0a0a0f] shadow-2xl shadow-gray-900/15 dark:shadow-black/40" aria-hidden="true">
+    // Solo el logo es decorativo: en móvil empujaba los productos a 1,4
+    // pantallas, así que ahí se oculta. La tarjeta con fecha de un evento se queda.
+    <div className={`relative isolate w-full aspect-[5/4] rounded-3xl overflow-hidden ${slide.date ? 'flex' : 'hidden lg:flex'} items-center justify-center bg-gradient-to-br from-[#0a0a0f] via-[#1a1a2e] to-[#0a0a0f] shadow-2xl shadow-gray-900/15 dark:shadow-black/40`} aria-hidden="true">
       <div className="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-[#ec4899] opacity-35 blur-[80px] -z-10" />
       <div className="absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-[#06b6d4] opacity-25 blur-[90px] -z-10" />
       <div className="absolute inset-0 bg-halftone opacity-40 -z-10" />
