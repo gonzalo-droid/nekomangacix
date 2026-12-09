@@ -12,7 +12,6 @@ import { pageMetadata } from '@/lib/seo';
 import { DEFAULT_OG_IMAGE } from '@/lib/site';
 import JsonLd from '@/components/JsonLd';
 import {
-  getAllProductSlugs,
   getProductBySlugServer,
   getRelatedProductsServer,
 } from '@/lib/productsServer';
@@ -26,18 +25,12 @@ type Props = { params: Promise<{ slug: string }> };
 // regeneraban 6k fichas sin parar y agotaban el Disk IO de Supabase.
 export const revalidate = 3600;
 
-// Solo existen los slugs que `generateStaticParams` devolvió en el build.
-// Cualquier otro devuelve un 404 de verdad, en vez del 200 con cuerpo de 404 que
-// servía Next al cachear el `notFound()` de una ruta ISR.
-//
-// El precio: un producto NUEVO cargado desde el admin no es alcanzable hasta el
-// siguiente despliegue. Los cambios sobre productos existentes no se ven
-// afectados. Decisión tomada a conciencia el 2026-11-10.
-export const dynamicParams = false;
-
+// Ninguna ficha se genera en el build: cada una se genera en su primera visita y
+// queda en caché (ISR). Prerenderizar las ~6k fichas hacía ~18k consultas a
+// Supabase por despliegue, agotaba su Disk IO y las fichas pasaban el límite de
+// 60 s del build. Un producto nuevo del admin ya es visible sin redesplegar.
 export async function generateStaticParams() {
-  const slugs = await getAllProductSlugs();
-  return slugs.map((slug) => ({ slug }));
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
