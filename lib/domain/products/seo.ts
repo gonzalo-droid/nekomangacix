@@ -23,7 +23,7 @@ export function productPath(slug: string): string {
 }
 
 /** "Manga Ivrea", "Figura Banpresto" o solo el tipo si no hay editorial. */
-function typeAndEditorial(product: Product): string {
+export function typeAndEditorial(product: Product): string {
   const type = PRODUCT_TYPE_LABELS[product.type] ?? 'Producto';
   const editorial = product.editorial?.trim();
   return editorial ? `${type} ${editorial}` : type;
@@ -50,7 +50,7 @@ function truncate(text: string, max: number): string {
  * hay cientos de productos sin sinopsis o con el título repetido como
  * descripción.
  */
-function meaningfulDescription(product: Product): string | null {
+export function meaningfulDescription(product: Product): string | null {
   const text = product.description?.replace(/\s+/g, ' ').trim();
   if (!text) return null;
   if (text.toLowerCase() === product.title.trim().toLowerCase()) return null;
@@ -145,11 +145,14 @@ export function productJsonLd(product: Product): Record<string, unknown> {
 
 /** Migas: las mismas que se ven en la ficha, con el home delante. */
 export function productBreadcrumbJsonLd(product: Product): Record<string, unknown> {
-  const trail = [
+  return breadcrumbJsonLd([
     { name: 'Inicio', path: '/' },
     { name: 'Productos', path: '/products' },
     { name: product.title, path: productPath(product.slug) },
-  ];
+  ]);
+}
+
+export function breadcrumbJsonLd(trail: { name: string; path: string }[]): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

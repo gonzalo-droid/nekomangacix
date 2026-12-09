@@ -1,9 +1,10 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import type { Product } from './products';
-import { products as staticProducts } from './products';
+import { generateSlug, products as staticProducts } from './products';
 import { dbRowToProduct } from './productMappers';
-import { findRelatedProducts } from './domain/products/related';
+import { findRelatedProducts, volumeNumber } from './domain/products/related';
 import {
   CARD_COLUMNS,
   FEATURED_FILTER,
@@ -221,4 +222,56 @@ export async function getProductSitemapEntries(): Promise<ProductSitemapEntry[]>
   } catch {
     return fallback();
   }
+}
+
+/**
+ * Slug de serie → nombres de serie que lo producen ("Yu Yu Hakusho" y
+ * "YU YU HAKUSHO" comparten página). Lo leen `/series/[slug]` y el sitemap.
+ * Lanza si Supabase falla, para que un índice vacío no quede en caché.
+ */
+export const getSeriesIndex = unstable_cache(
+  async (): Promise<Record<string, string[]>> => {
+    const supabase = getClient();
+    if (!supabase) return {};
+    const PAGE = 1000;
+    const index: Record<string, string[]> = {};
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from('products')
+        .select('series')
+        .eq('is_active', true)
+        .not('series', 'is', null)
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (error || !data) throw new Error('Series index failed', { cause: error });
+      for (const { series } of data as { series: string }[]) {
+        const slug = generateSlug(series);
+        if (!slug) continue;
+        const names = (index[slug] ??= []);
+        if (!names.includes(series)) names.push(series);
+      }
+      if (data.length < PAGE) return index;
+    }
+  },
+  ['series-index'],
+  { revalidate: 3600, tags: ['products'] },
+);
+
+/** Tomos activos de una serie, en orden de lectura (01, 02…). */
+export async function getSeriesProducts(names: string[]): Promise<Product[]> {
+  const supabase = getClient();
+  if (!supabase || names.length === 0) return [];
+  const { data, error } = await supabase
+    .from('products')
+    .select(CARD_COLUMNS)
+    .eq('is_active', true)
+    .in('series', names);
+  // Lanzar: con ISR un vacío dejaría la serie cacheada como 404.
+  if (error || !data) throw new Error(`Series lookup failed: ${names[0]}`, { cause: error });
+  return (data as unknown as Record<string, unknown>[])
+    .map(dbRowToProduct)
+    .sort((a, b) =>
+      (volumeNumber(a.title) ?? Infinity) - (volumeNumber(b.title) ?? Infinity) ||
+      a.title.localeCompare(b.title, 'es'),
+    );
 }

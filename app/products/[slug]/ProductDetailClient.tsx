@@ -8,7 +8,7 @@ import { useCart } from '@/context/CartContext';
 import { useToast } from '@/context/ToastContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { getCategoryLabel } from '@/lib/constants/categories';
-import { Product } from '@/lib/products';
+import { Product, seriesPath } from '@/lib/products';
 import { cloudinaryLoader, getCloudinaryUrl } from '@/lib/cloudinary';
 import { COUNTRIES, type CountryCode } from '@/lib/constants/countries';
 import { PREORDER_DEPOSIT_RATE } from '@/lib/domain/cart/calculate';
@@ -244,7 +244,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Props)
               </p>
               {product.series && (
                 <Link
-                  href={`/products?series=${encodeURIComponent(product.series)}`}
+                  href={seriesPath(product.series)}
                   className="mt-2 inline-flex items-center gap-1.5 min-h-11 text-sm font-bold text-neko-magenta-ink hover:underline underline-offset-2"
                 >
                   <BookOpen size={16} aria-hidden="true" /> Ver todos los tomos<span className="hidden sm:inline">&nbsp;de {product.series}</span>

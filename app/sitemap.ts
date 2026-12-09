@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getCatalogOverview } from '@/lib/domain/products/availability';
 import { indexableCatalogPaths } from '@/lib/domain/products/catalogSeo';
-import { getProductSitemapEntries } from '@/lib/productsServer';
+import { getProductSitemapEntries, getSeriesIndex } from '@/lib/productsServer';
 import { absoluteUrl } from '@/lib/site';
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -40,5 +40,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...STATIC_ROUTES, ...catalogRoutes, ...productRoutes];
+  // Una página por serie (`/series/[slug]`). Si el índice falla, el sitemap
+  // sale sin series en vez de caerse entero.
+  const seriesRoutes: Entry[] = Object.keys(await getSeriesIndex().catch(() => ({}))).map((slug) => ({
+    url: absoluteUrl(`/series/${slug}`),
+    changeFrequency: 'weekly',
+    priority: 0.7,
+  }));
+
+  return [...STATIC_ROUTES, ...catalogRoutes, ...seriesRoutes, ...productRoutes];
 }
