@@ -8,6 +8,11 @@ export type SeriesStatus = 'single' | 'ongoing' | 'completed';
 export type Category = string;
 export type CountryGroupLegacy = 'Argentina' | 'México' | 'España' | 'Japón';
 
+/** Página de la serie: `/series/chainsaw-man`. */
+export function seriesPath(series: string): string {
+  return `/series/${generateSlug(series)}`;
+}
+
 export function generateSlug(title: string): string {
   return title
     .toLowerCase()

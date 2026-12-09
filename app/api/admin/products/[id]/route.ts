@@ -20,6 +20,8 @@ function revalidateProductCaches(slug?: string) {
   // Invalida el unstable_cache de la vista por defecto del catálogo
   revalidateTag('products', 'max');
   if (slug) revalidatePath(`/products/${slug}`);
+  // Las series no se conocen acá: se invalidan todas y se regeneran al visitarse.
+  revalidatePath('/series/[slug]', 'page');
 }
 
 export async function PUT(

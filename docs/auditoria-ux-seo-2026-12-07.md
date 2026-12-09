@@ -249,3 +249,35 @@ todavía.**
 ## Lo que sigue
 
 Tandas 2 y 3 (tuyas: Vercel y portadas), y tandas 4, 6 y 7 en el código.
+
+---
+
+# Corrección — tandas 6, 7 y 8 (2026-12-09)
+
+Rama `feat/tandas-6-7-8`. Verificado en local contra la base de producción, a 375, 768, 1024 y 1280 px.
+
+## Qué cambió
+
+| Tanda | Cambio | Antes → después |
+|---|---|---|
+| 6 | "Recomendados" sube los destacados (`attributes.featured`) dentro de cada grupo de stock | AOHA RIDE, ASHITA NO JOE… → Chainsaw Man 03, Marin, Vegeta |
+| 6 | Tomos relacionados en orden de lectura desde el actual | `aoha-ride-03`: 01, 10, 13, 06… → 04, 05… 13, 01, 02 |
+| 7 | Filtros: barra lateral desde `lg`; en tablet, el panel deslizable | 768 px: "En sto…", "Limpiar todo" partido → panel con opciones completas |
+| 7 | Buscador del encabezado desde `lg`; en tablet, la fila completa | 768 px: buscador de 66 px y 7 px de scroll horizontal → sin scroll |
+| 7 | "Filtros" una sola vez en el panel; WhatsApp de la ficha con `py-2` | WhatsApp 16 → 32 px de alto |
+| 7 | Slug en mayúsculas redirige; `/links` sin "Ofertas"; CLAUDE.md con el tema claro | `/products/AOHA-RIDE-03`: 404 → 308 |
+| 8 | `shippingDetails` en el Offer (S/ 15, gratis desde S/ 100) | ausente → presente |
+| 8 | `preconnect` a Cloudinary y `fetchpriority="high"` en las portadas prioritarias | el LCP del catálogo es la primera portada, que abría conexión nueva |
+| 8 | Páginas `/series/[slug]`: tomos en orden, sinopsis, autor, estado y migas | no existían → 2 078 series en el sitemap; la ficha enlaza a su serie |
+
+## No verificado
+
+- La mejora del LCP en producción: Lighthouse 12.2 no pudo medir el elemento LCP (error interno del recolector). Hay que medirlo en la preview o tras el deploy.
+- El orden "Recomendados" no usa novedades ni portada válida: `created_at` solo marca lotes de importación y la base no sabe qué portada da 404 (tanda 3).
+- `shippingDetails` usa una sola tarifa nacional; Chiclayo (S/ 5) y selva (S/ 18–25) no se declaran.
+
+## Descartado a propósito
+
+- `h1` visible del home: el titular rota con las campañas; el `h1` fijo y oculto es deliberado.
+- Títulos de ficha de más de 60 caracteres: Google los recorta por ancho; acortarlos quitaría la marca.
+- `/llms.txt`: sin beneficio comprobado.

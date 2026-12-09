@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Product } from '@/lib/products';
 import { dbRowToProduct } from '@/lib/productMappers';
-import { CARD_COLUMNS } from './featured';
+import { CARD_COLUMNS, FEATURED_ATTRIBUTE } from './featured';
 import { isCountryCode, type CountryCode } from '@/lib/constants/countries';
 import { isProductType, type ProductType } from '@/lib/constants/productTypes';
 import { isDemographic, type Demographic } from '@/lib/constants/demographics';
@@ -240,7 +240,12 @@ export async function queryCatalogPage(
  * así que el catálogo se trata como grupos consecutivos (en stock, preventa,
  * agotado), cada uno por título. Se cuenta cada grupo y se pide solo el tramo
  * que cae en la página; una página puede juntar el final de un grupo con el
- * principio del siguiente.
+ * principio del siguiente. Dentro de cada grupo van primero los destacados del
+ * admin (`attributes.featured`) y después por título.
+ *
+ * shortcut: `created_at` solo marca lotes de importación y no hay columna de
+ * portada válida, así que ni novedades ni portada entran al orden; sumarlas
+ * cuando la base las tenga (tanda 3 de la auditoría 2026-12-07).
  */
 async function queryRecommendedPage(
   supabase: SupabaseClient,
@@ -275,6 +280,7 @@ async function queryRecommendedPage(
     const { data, error } = await base(CARD_COLUMNS)
       .eq('is_active', true)
       .eq('stock_status', groups[i])
+      .order(`attributes->${FEATURED_ATTRIBUTE}`, { ascending: false, nullsFirst: false })
       .order('title', { ascending: true })
       .order('id', { ascending: true })
       .range(from, to);

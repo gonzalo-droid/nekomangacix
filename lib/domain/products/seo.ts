@@ -1,6 +1,7 @@
 import type { Product } from '@/lib/products';
 import { PRODUCT_TYPE_LABELS } from '@/lib/constants/productTypes';
 import { RETURN_DAYS } from '@/lib/content/policies';
+import { FREE_SHIPPING_THRESHOLD_PEN, STANDARD_SHIPPING_PEN } from '@/lib/domain/cart/calculate';
 import { SITE_NAME, absoluteUrl } from '@/lib/site';
 
 const AVAILABILITY_TEXT: Record<Product['stockStatus'], string> = {
@@ -22,7 +23,7 @@ export function productPath(slug: string): string {
 }
 
 /** "Manga Ivrea", "Figura Banpresto" o solo el tipo si no hay editorial. */
-function typeAndEditorial(product: Product): string {
+export function typeAndEditorial(product: Product): string {
   const type = PRODUCT_TYPE_LABELS[product.type] ?? 'Producto';
   const editorial = product.editorial?.trim();
   return editorial ? `${type} ${editorial}` : type;
@@ -49,7 +50,7 @@ function truncate(text: string, max: number): string {
  * hay cientos de productos sin sinopsis o con el título repetido como
  * descripción.
  */
-function meaningfulDescription(product: Product): string | null {
+export function meaningfulDescription(product: Product): string | null {
   const text = product.description?.replace(/\s+/g, ' ').trim();
   if (!text) return null;
   if (text.toLowerCase() === product.title.trim().toLowerCase()) return null;
@@ -96,6 +97,22 @@ function returnPolicyJsonLd(product: Product): Record<string, unknown> {
   };
 }
 
+/**
+ * Envío a todo el Perú con la tarifa estándar del carrito, la de casi todos
+ * los destinos, o gratis si el producto solo ya pasa el mínimo de envío gratis.
+ *
+ * shortcut: una sola tarifa nacional; Chiclayo (S/ 5) y selva (S/ 18–25) no
+ * salen. Pasar a una entrada por región si Merchant Center lo marca.
+ */
+function shippingDetailsJsonLd(product: Product): Record<string, unknown> {
+  const rate = product.pricePEN >= FREE_SHIPPING_THRESHOLD_PEN ? 0 : STANDARD_SHIPPING_PEN;
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: rate.toFixed(2), currency: 'PEN' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PE' },
+  };
+}
+
 /** Datos estructurados de producto: es lo que alimenta el precio y la disponibilidad en Google. */
 export function productJsonLd(product: Product): Record<string, unknown> {
   const url = absoluteUrl(productPath(product.slug));
@@ -121,17 +138,21 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: SITE_NAME },
       hasMerchantReturnPolicy: returnPolicyJsonLd(product),
+      shippingDetails: shippingDetailsJsonLd(product),
     },
   };
 }
 
 /** Migas: las mismas que se ven en la ficha, con el home delante. */
 export function productBreadcrumbJsonLd(product: Product): Record<string, unknown> {
-  const trail = [
+  return breadcrumbJsonLd([
     { name: 'Inicio', path: '/' },
     { name: 'Productos', path: '/products' },
     { name: product.title, path: productPath(product.slug) },
-  ];
+  ]);
+}
+
+export function breadcrumbJsonLd(trail: { name: string; path: string }[]): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

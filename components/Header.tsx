@@ -102,8 +102,9 @@ export default function Header() {
             })}
           </div>
 
-          {/* Desktop search — centrado */}
-          <div className="hidden md:block flex-1 max-w-lg mx-auto">
+          {/* Desktop search — centrado. Desde lg: a 768 px quedaba en 66 px y empujaba
+              "Ingresar" fuera de la pantalla; en tablet va la fila de abajo. */}
+          <div className="hidden lg:block flex-1 max-w-lg mx-auto">
             <SearchDropdown />
           </div>
 
@@ -158,7 +159,7 @@ export default function Header() {
         {/* Buscador siempre visible en el celular. Antes estaba dentro del menú
             hamburguesa: con 6.000 títulos, buscar es la forma principal de
             llegar a un tomo y no puede estar a dos toques. */}
-        <div className="md:hidden pb-3">
+        <div className="lg:hidden pb-3">
           <SearchDropdown />
         </div>
 

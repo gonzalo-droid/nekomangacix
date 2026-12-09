@@ -202,9 +202,10 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
         <span className="absolute -bottom-3 left-0 w-20 h-1 bg-gradient-to-r from-[#ec4899] to-[#06b6d4] rounded-full" aria-hidden="true" />
       </div>
 
-      {/* Mobile: botón flotante de filtros */}
+      {/* Móvil y tablet: botón flotante de filtros. A 768 px la barra lateral
+          cortaba las opciones ("En sto…"), así que vive desde lg. */}
       <div
-        className={`md:hidden fixed bottom-6 left-4 z-40 transition-opacity duration-200 ${
+        className={`lg:hidden fixed bottom-6 left-4 z-40 transition-opacity duration-200 ${
           alFinal ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
         aria-hidden={alFinal}
@@ -223,7 +224,7 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
       {/* Mobile drawer */}
       {filtersOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 flex flex-col justify-end"
+          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end"
           role="dialog"
           aria-modal="true"
           aria-labelledby="titulo-filtros"
@@ -248,7 +249,7 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
                 <X size={18} />
               </button>
             </div>
-            <Filters {...filterProps} />
+            <Filters {...filterProps} hideTitle />
             <div className="p-4 border-t border-gray-100 dark:border-white/5">
               <button
                 type="button"
@@ -262,13 +263,13 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 lg:gap-8">
-        <div className="hidden md:block md:col-span-1">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+        <div className="hidden lg:block lg:col-span-1">
           <Filters {...filterProps} />
         </div>
 
-        <div className="md:col-span-3">
-          {/* El panel de filtros con su <h2> está oculto en móvil, así que sin
+        <div className="lg:col-span-3">
+          {/* El panel de filtros con su <h2> está oculto hasta lg, así que sin
               esto los títulos de tarjeta (h3) colgarían directo del h1. */}
           <h2 className="sr-only">Resultados</h2>
           <div className="mb-6 flex flex-wrap justify-between items-center gap-3">
