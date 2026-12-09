@@ -106,15 +106,16 @@ export async function getFeaturedProductsByCountry(): Promise<
 export const getProductBySlugServer = cache(async (slug: string): Promise<Product | null> => {
   const supabase = getClient();
   if (supabase) {
-    try {
-      const { data } = await supabase
-        .from('products')
-        .select('*')
-        .eq('slug', slug)
-        .eq('is_active', true)
-        .single();
-      if (data) return dbRowToProduct(data as Record<string, unknown>);
-    } catch { /* fall through */ }
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+    // Lanzar en vez de devolver null: con ISR un null quedaría cacheado como 404
+    // de un producto real. Un error deja servir la versión anterior de la ficha.
+    if (error) throw new Error(`Product lookup failed: ${slug}`, { cause: error });
+    return data ? dbRowToProduct(data as Record<string, unknown>) : null;
   }
   return staticProducts.find((p) => p.slug === slug) ?? null;
 });
@@ -220,8 +221,4 @@ export async function getProductSitemapEntries(): Promise<ProductSitemapEntry[]>
   } catch {
     return fallback();
   }
-}
-
-export async function getAllProductSlugs(): Promise<string[]> {
-  return (await getProductSitemapEntries()).map((entry) => entry.slug);
 }
