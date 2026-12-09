@@ -79,6 +79,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Todas las portadas vienen de Cloudinary: abrir la conexión desde el
+            <head> adelanta la primera, que es el LCP del catálogo y la ficha. */}
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+      </head>
       <body className="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased">
         <ThemeProvider>
           <AuthProvider>

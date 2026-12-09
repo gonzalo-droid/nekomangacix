@@ -47,6 +47,8 @@ export default function ProductImage({
           loader={cloudinaryLoader}
           sizes={sizes}
           priority={priority}
+          // `priority` precarga pero no marca la <img> como alta prioridad.
+          fetchPriority={priority ? 'high' : undefined}
           className={`${fitClass} ${hoverScale ? 'transition-transform duration-500 group-hover:scale-[1.04]' : ''}`}
           onError={() => setError(true)}
         />
