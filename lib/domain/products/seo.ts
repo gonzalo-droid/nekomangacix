@@ -1,6 +1,7 @@
 import type { Product } from '@/lib/products';
 import { PRODUCT_TYPE_LABELS } from '@/lib/constants/productTypes';
 import { RETURN_DAYS } from '@/lib/content/policies';
+import { FREE_SHIPPING_THRESHOLD_PEN, STANDARD_SHIPPING_PEN } from '@/lib/domain/cart/calculate';
 import { SITE_NAME, absoluteUrl } from '@/lib/site';
 
 const AVAILABILITY_TEXT: Record<Product['stockStatus'], string> = {
@@ -96,6 +97,22 @@ function returnPolicyJsonLd(product: Product): Record<string, unknown> {
   };
 }
 
+/**
+ * Envío a todo el Perú con la tarifa estándar del carrito, la de casi todos
+ * los destinos, o gratis si el producto solo ya pasa el mínimo de envío gratis.
+ *
+ * shortcut: una sola tarifa nacional; Chiclayo (S/ 5) y selva (S/ 18–25) no
+ * salen. Pasar a una entrada por región si Merchant Center lo marca.
+ */
+function shippingDetailsJsonLd(product: Product): Record<string, unknown> {
+  const rate = product.pricePEN >= FREE_SHIPPING_THRESHOLD_PEN ? 0 : STANDARD_SHIPPING_PEN;
+  return {
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: rate.toFixed(2), currency: 'PEN' },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PE' },
+  };
+}
+
 /** Datos estructurados de producto: es lo que alimenta el precio y la disponibilidad en Google. */
 export function productJsonLd(product: Product): Record<string, unknown> {
   const url = absoluteUrl(productPath(product.slug));
@@ -121,6 +138,7 @@ export function productJsonLd(product: Product): Record<string, unknown> {
       itemCondition: 'https://schema.org/NewCondition',
       seller: { '@type': 'Organization', name: SITE_NAME },
       hasMerchantReturnPolicy: returnPolicyJsonLd(product),
+      shippingDetails: shippingDetailsJsonLd(product),
     },
   };
 }
