@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { SOCIAL_IMAGE_SIZE, getSocialImageUrl } from '@/lib/cloudinary';
 import {
   productBreadcrumbJsonLd,
@@ -64,6 +64,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
+  // Los slugs van en minúsculas; un enlace compartido en mayúsculas daba 404.
+  if (slug !== slug.toLowerCase()) permanentRedirect(productPath(slug.toLowerCase()));
   const product = await getProductBySlugServer(slug);
   if (!product) notFound();
 

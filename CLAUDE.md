@@ -73,4 +73,4 @@ The `Product` interface (in [lib/products.ts](lib/products.ts)) includes:
 
 ### Theme
 
-Dark/light mode via `next-themes`, toggled via [components/ThemeToggle.tsx](components/ThemeToggle.tsx) and applied in the root layout.
+Light only since 2026-11-12: [components/ThemeProvider.tsx](components/ThemeProvider.tsx) sets `forcedTheme="light"`. The `dark:` classes and [components/ThemeToggle.tsx](components/ThemeToggle.tsx) stay so dark mode can come back (see the note in ThemeProvider).

@@ -430,7 +430,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Props)
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackWhatsAppOpen('product')}
-                  className="flex items-center gap-1.5 font-semibold text-neko-green-ink hover:underline"
+                  className="flex items-center gap-1.5 py-2 font-semibold text-neko-green-ink hover:underline"
                 >
                   <MessageCircle size={15} aria-hidden="true" />Consultar por WhatsApp
                 </a>

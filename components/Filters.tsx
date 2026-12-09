@@ -58,6 +58,8 @@ interface FiltersProps {
   countryCounts: Record<string, number>;
   editorialCounts: Record<string, number>;
   stockCounts: Record<string, number>;
+  /** En el panel deslizable, que ya tiene su propio título "Filtros". */
+  hideTitle?: boolean;
 }
 
 function Section({
@@ -98,6 +100,7 @@ export default function Filters({
   selectedType, selectedDemographic, selectedCountry, selectedEditorial, selectedStock,
   typeCounts, demographicCounts, countryCounts, editorialCounts, stockCounts,
   initialSearch = '', initialAuthor = '', initialMinPrice = null, initialMaxPrice = null,
+  hideTitle = false,
 }: FiltersProps) {
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [authorQuery, setAuthorQuery] = useState(initialAuthor);
@@ -200,10 +203,17 @@ export default function Filters({
   return (
     <div className="bg-white dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700/50 overflow-hidden">
       {/* Header */}
+      {(!hideTitle || activeCount > 0) && (
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-700/60 bg-gray-50/80 dark:bg-gray-800">
         <div className="flex items-center gap-2">
-          <h2 className="font-bold text-gray-900 dark:text-white text-sm uppercase tracking-wide">Filtros</h2>
-          {activeCount > 0 && (
+          {hideTitle ? (
+            <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+              {activeCount} filtro{activeCount !== 1 ? 's' : ''} activo{activeCount !== 1 ? 's' : ''}
+            </span>
+          ) : (
+            <h2 className="font-bold text-gray-900 dark:text-white text-sm uppercase tracking-wide">Filtros</h2>
+          )}
+          {activeCount > 0 && !hideTitle && (
             <span className="text-xs font-bold bg-[#2b496d] text-white rounded-full px-2 py-0.5">
               {activeCount}
             </span>
@@ -218,6 +228,7 @@ export default function Filters({
           </button>
         )}
       </div>
+      )}
 
       <div className="px-4 py-1 divide-y divide-gray-100 dark:divide-gray-700/60">
 

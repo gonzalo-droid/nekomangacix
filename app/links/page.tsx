@@ -75,7 +75,7 @@ const LINKS: LinkItem[] = [
   },
   {
     href: '/products?stock=in_stock',
-    title: 'Ofertas y stock ✨',
+    title: 'Stock inmediato ✨',
     subtitle: 'Disponible para envío inmediato',
     icon: <Sparkles size={20} />,
     accent: 'from-[#eab308] to-[#ec4899]',
