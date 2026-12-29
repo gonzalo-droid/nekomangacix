@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { fetchWithTimeout } from '@/lib/supabaseFetch';
 
 export const revalidate = 60; // revalidate every minute
 
 export async function GET() {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    // Next prerenderiza esta ruta en el build. Si Supabase está congelado, sin
+    // este límite la consulta se cuelga más de 60 s y el build entero falla.
+    { auth: { persistSession: false }, global: { fetch: fetchWithTimeout } }
   );
 
   const now = new Date().toISOString();
