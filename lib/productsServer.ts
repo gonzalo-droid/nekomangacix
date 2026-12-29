@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import type { Product } from './products';
 import { products as staticProducts } from './products';
@@ -63,47 +64,51 @@ export async function getAllActiveProducts(): Promise<Product[]> {
 }
 
 /**
+ * Filas destacadas del home, en caché una hora; el admin la invalida con la
+ * etiqueta `products`. Lanza si Supabase falla: así el vacío no se guarda y se
+ * sigue mostrando la versión anterior.
+ */
+const loadFeaturedProducts = unstable_cache(
+  async (): Promise<Product[]> => {
+    const supabase = getClient();
+    if (!supabase) return staticProducts.filter((p) => isFeatured(p.attributes));
+
+    const { data, error } = await supabase
+      .from('products')
+      .select(CARD_COLUMNS)
+      .eq('is_active', true)
+      .contains('attributes', FEATURED_FILTER)
+      .order('title', { ascending: true });
+    if (error) throw new Error('Featured products query failed', { cause: error });
+    return (data as unknown as Record<string, unknown>[]).map(dbRowToProduct);
+  },
+  ['featured-products'],
+  { revalidate: 3600, tags: ['products'] },
+);
+
+/**
  * Productos destacados para el home, agrupados por país.
  *
  * Trae solo las filas marcadas con `attributes.featured` y solo las columnas
  * que renderiza la card. Antes el home pedía el catálogo completo (6k+ filas
  * con sinopsis incluidas) para quedarse con unas pocas.
+ *
+ * Si Supabase falla y no hay versión en caché, el home sale sin estas secciones
+ * (el resto de la portada no depende de la base).
  */
 export async function getFeaturedProductsByCountry(): Promise<
   Record<CountryCode, Product[]>
 > {
-  const empty = { AR: [], MX: [], ES: [], JP: [] } as Record<CountryCode, Product[]>;
-  const supabase = getClient();
-
   const grouped: Record<CountryCode, Product[]> = { AR: [], MX: [], ES: [], JP: [] };
-
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('products')
-        .select(CARD_COLUMNS)
-        .eq('is_active', true)
-        .contains('attributes', FEATURED_FILTER)
-        .order('title', { ascending: true });
-
-      if (!error && data) {
-        for (const row of data as unknown as Record<string, unknown>[]) {
-          const product = dbRowToProduct(row);
-          const bucket = grouped[product.countryCode];
-          if (bucket && bucket.length < MAX_FEATURED_PER_COUNTRY) bucket.push(product);
-        }
-        return grouped;
-      }
-    } catch { /* fall through */ }
+  try {
+    for (const product of await loadFeaturedProducts()) {
+      const bucket = grouped[product.countryCode];
+      if (bucket && bucket.length < MAX_FEATURED_PER_COUNTRY) bucket.push(product);
+    }
+  } catch (err) {
+    console.error('[home] featured products failed', err);
   }
-
-  // Fallback sin Supabase: usar el set estático marcado como destacado
-  for (const p of staticProducts) {
-    if (!isFeatured(p.attributes)) continue;
-    const bucket = grouped[p.countryCode];
-    if (bucket && bucket.length < MAX_FEATURED_PER_COUNTRY) bucket.push(p);
-  }
-  return Object.values(grouped).some((v) => v.length > 0) ? grouped : empty;
+  return grouped;
 }
 
 // `cache`: la ficha lo pide 3 veces por render (metadata, página, relacionados).
@@ -195,15 +200,18 @@ export interface ProductSitemapEntry {
  * Slugs de todos los productos activos con su fecha de modificación.
  *
  * PostgREST devuelve como máximo 1.000 filas por consulta, así que hay que
- * pedir el catálogo por tramos: sin esto solo se prerenderizaba la primera
- * página de productos y el resto quedaba renderizándose a pedido.
+ * pedir el catálogo por tramos (~7 consultas). Por eso va en caché una hora:
+ * el sitemap se arma en cada visita. Si falla un tramo lanza, y Google recibe
+ * un error temporal en vez de un sitemap al que le faltan fichas.
+ *
+ * shortcut: `unstable_cache` admite 2 MB por entrada (~100 bytes por producto),
+ * partir el sitemap si el catálogo se acerca a 15.000 productos.
  */
-export async function getProductSitemapEntries(): Promise<ProductSitemapEntry[]> {
-  const fallback = () => staticProducts.map((p) => ({ slug: p.slug, updatedAt: null }));
-  const supabase = getClient();
-  if (!supabase) return fallback();
+export const getProductSitemapEntries = unstable_cache(
+  async (): Promise<ProductSitemapEntry[]> => {
+    const supabase = getClient();
+    if (!supabase) return staticProducts.map((p) => ({ slug: p.slug, updatedAt: null }));
 
-  try {
     const PAGE = 1000;
     const entries: ProductSitemapEntry[] = [];
     for (let from = 0; ; from += PAGE) {
@@ -213,16 +221,13 @@ export async function getProductSitemapEntries(): Promise<ProductSitemapEntry[]>
         .eq('is_active', true)
         .order('slug')
         .range(from, from + PAGE - 1);
-      if (error || data === null) {
-        // Si falla un tramo, es mejor devolver lo que ya se juntó que nada.
-        return entries.length > 0 ? entries : fallback();
-      }
+      if (error) throw new Error('Sitemap products query failed', { cause: error });
       for (const row of data as { slug: string; updated_at: string | null }[]) {
         entries.push({ slug: row.slug, updatedAt: row.updated_at });
       }
       if (data.length < PAGE) return entries;
     }
-  } catch {
-    return fallback();
-  }
-}
+  },
+  ['sitemap-products'],
+  { revalidate: 3600, tags: ['products'] },
+);

@@ -1,5 +1,5 @@
 -- ============================================
--- NekoMangaCix - 015: Índices para ordenar el catálogo sin ir a disco
+-- NekoMangaCix - 016: Índices para ordenar el catálogo sin ir a disco
 --
 -- Cada página del catálogo pide productos activos ordenados por título (o por
 -- precio, o por fecha) y luego por id. Ningún índice cubría ese orden, así que
