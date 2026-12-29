@@ -4,6 +4,11 @@ import { indexableCatalogPaths } from '@/lib/domain/products/catalogSeo';
 import { getProductSitemapEntries } from '@/lib/productsServer';
 import { absoluteUrl } from '@/lib/site';
 
+// Se arma en cada visita, no en el build: lee Supabase (a través de la caché
+// de datos de una hora), y si la base está caída durante un deploy el build
+// fallaba o dejaba guardada un sitemap incompleto.
+export const dynamic = 'force-dynamic';
+
 type Entry = MetadataRoute.Sitemap[number];
 
 // Sin `lastModified`: estas páginas no tienen una fecha de cambio real, y una
