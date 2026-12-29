@@ -321,6 +321,9 @@ export async function queryCatalogFacets(q: CatalogQuery): Promise<FacetCounts> 
   });
 
   if (!error && data) return { ...EMPTY_FACETS, ...(data as FacetCounts) };
+  // PGRST202: la función no existe. Con cualquier otro error (base congelada,
+  // tiempo agotado) el conteo alterno sumaría ~7 consultas pesadas y otra espera.
+  if (error && error.code !== 'PGRST202') throw new CatalogUnavailableError('facets', error);
 
   return facetsFallback(supabase, q);
 }
