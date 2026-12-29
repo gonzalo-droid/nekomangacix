@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Product } from './products';
 import { products as staticProducts } from './products';
 import { dbRowToProduct } from './productMappers';
+import { fetchWithTimeout } from './supabaseFetch';
 import { findRelatedProducts } from './domain/products/related';
 import {
   CARD_COLUMNS,
@@ -16,7 +17,10 @@ function getClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || url.includes('tu-proyecto') || !key || key.includes('tu-anon')) return null;
-  return createClient(url, key);
+  return createClient(url, key, {
+    auth: { persistSession: false },
+    global: { fetch: fetchWithTimeout },
+  });
 }
 
 export async function getAllActiveProducts(): Promise<Product[]> {

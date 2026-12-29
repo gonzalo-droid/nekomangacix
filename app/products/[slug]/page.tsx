@@ -25,6 +25,11 @@ type Props = { params: Promise<{ slug: string }> };
 // regeneraban 6k fichas sin parar y agotaban el Disk IO de Supabase.
 export const revalidate = 3600;
 
+// Tope de la función en Vercel. Con la base congelada, las páginas esperaban
+// los 300 s por defecto antes de fallar; las consultas ya cortan a los 8 s
+// (lib/supabaseFetch.ts) y esto evita que una página cuelgue más que eso.
+export const maxDuration = 30;
+
 // Ninguna ficha se genera en el build: cada una se genera en su primera visita y
 // queda en caché (ISR). Prerenderizar las ~6k fichas hacía ~18k consultas a
 // Supabase por despliegue, agotaba su Disk IO y las fichas pasaban el límite de

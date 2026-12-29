@@ -12,6 +12,11 @@ import StoreSection from '@/components/home/StoreSection';
 import { pageMetadata, siteJsonLd } from '@/lib/seo';
 import { SITE_NAME, SITE_TAGLINE } from '@/lib/site';
 
+// Tope de la función en Vercel. Con la base congelada, las páginas esperaban
+// los 300 s por defecto antes de fallar; las consultas ya cortan a los 8 s
+// (lib/supabaseFetch.ts) y esto evita que una página cuelgue más que eso.
+export const maxDuration = 30;
+
 const HOME_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
 
 // El `og:url` del home no puede venir del layout: su `url: './'` resuelto

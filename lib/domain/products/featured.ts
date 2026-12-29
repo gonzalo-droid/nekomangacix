@@ -39,7 +39,8 @@ export const CARD_COLUMNS = [
   'series',
   'series_status',
   'demographic',
-  'description',
+  // Sin `description`: la card no la muestra y las sinopsis hacían cada fila
+  // ~1 KB más ancha; ordenar páginas así desbordaba `work_mem` a disco.
   'images',
   'tags',
   'attributes',
