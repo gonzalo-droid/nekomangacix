@@ -10,7 +10,7 @@ import { parseCatalogQuery, queryCatalogFacets, type FacetCounts } from './catal
 export const getCatalogOverview = unstable_cache(
   async (): Promise<FacetCounts> => queryCatalogFacets(parseCatalogQuery({})),
   ['catalog-overview'],
-  { revalidate: 300, tags: ['products'] },
+  { revalidate: 3600, tags: ['products'] },
 );
 
 /**
@@ -26,7 +26,7 @@ const loadAvailableCountries = unstable_cache(
     return COUNTRY_CODES.filter((code) => (facets.country[code] ?? 0) > 0);
   },
   ['catalog-available-countries'],
-  { revalidate: 300, tags: ['products'] },
+  { revalidate: 3600, tags: ['products'] },
 );
 
 /** Si Supabase falla no se cachea nada: esta petición sale sin países. */

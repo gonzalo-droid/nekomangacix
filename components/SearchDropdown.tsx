@@ -49,14 +49,14 @@ export default function SearchDropdown({ onClose, autoFocus, className = '' }: P
     }
     setLoading(true);
     fetch(`/api/products/search?q=${encodeURIComponent(debouncedQuery)}`)
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error(`search ${r.status}`); return r.json(); })
       .then((data) => {
         setResults(data); setOpen(true); setActiveIdx(-1);
         // Solo las búsquedas sin resultado: son la lista de lo que la gente
         // pide y no encuentra. Las demás se registran al enviar.
         if (Array.isArray(data) && data.length === 0) trackSearch(debouncedQuery, 0);
       })
-      .catch(() => setResults([]))
+      .catch(() => { setResults([]); setOpen(false); })
       .finally(() => setLoading(false));
   }, [debouncedQuery]);
 

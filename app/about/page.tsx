@@ -19,6 +19,11 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
+// Se arma en cada visita, no en el build: lee Supabase (a través de la caché
+// de datos de una hora), y si la base está caída durante un deploy el build
+// fallaba o dejaba guardada una versión sin datos.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = pageMetadata({
   title: 'Nosotros',
   description:

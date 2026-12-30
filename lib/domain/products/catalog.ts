@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Product } from '@/lib/products';
 import { dbRowToProduct } from '@/lib/productMappers';
+import { fetchWithTimeout } from '@/lib/supabaseFetch';
 import { CARD_COLUMNS } from './featured';
 import { isCountryCode, type CountryCode } from '@/lib/constants/countries';
 import { isProductType, type ProductType } from '@/lib/constants/productTypes';
@@ -177,7 +178,10 @@ function getClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || url.includes('tu-proyecto') || !key || key.includes('tu-anon')) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
+  return createClient(url, key, {
+    auth: { persistSession: false },
+    global: { fetch: fetchWithTimeout },
+  });
 }
 
 const SORT_COLUMNS: Record<SortOption, { column: string; ascending: boolean }> = {
@@ -317,6 +321,9 @@ export async function queryCatalogFacets(q: CatalogQuery): Promise<FacetCounts> 
   });
 
   if (!error && data) return { ...EMPTY_FACETS, ...(data as FacetCounts) };
+  // PGRST202: la función no existe. Con cualquier otro error (base congelada,
+  // tiempo agotado) el conteo alterno sumaría ~7 consultas pesadas y otra espera.
+  if (error && error.code !== 'PGRST202') throw new CatalogUnavailableError('facets', error);
 
   return facetsFallback(supabase, q);
 }

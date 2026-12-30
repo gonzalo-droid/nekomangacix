@@ -14,6 +14,11 @@ import { describeCatalogView } from '@/lib/domain/products/catalogSeo';
 import { getCatalogOverview } from '@/lib/domain/products/availability';
 import { pageMetadata } from '@/lib/seo';
 
+// Tope de la función en Vercel. Con la base congelada, las páginas esperaban
+// los 300 s por defecto antes de fallar; las consultas ya cortan a los 8 s
+// (lib/supabaseFetch.ts) y esto evita que una página cuelgue más que eso.
+export const maxDuration = 30;
+
 interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
@@ -38,14 +43,17 @@ async function loadCatalog(query: CatalogQuery) {
 
 /**
  * Cualquier vista sin búsqueda de texto (sin filtros, "En stock", una
- * editorial, la página 2…) es igual para todos: se cachea 5 minutos, con la
+ * editorial, la página 2…) es igual para todos: se cachea una hora, con la
  * consulta como clave, y el admin la invalida con la etiqueta `products`.
  * Las búsquedas son de cola larga y van en vivo.
  */
 const loadCachedCatalog = unstable_cache(
   async (query: CatalogQuery) => loadCatalog(query),
   ['catalog-view'],
-  { revalidate: 300, tags: ['products'] },
+  // Una hora: el admin invalida la etiqueta `products` al guardar, así que el
+  // plazo solo cubre cambios hechos directo en Supabase. Con 5 minutos, los
+  // bots que recorren filtros regeneraban miles de vistas por hora.
+  { revalidate: 3600, tags: ['products'] },
 );
 
 /**

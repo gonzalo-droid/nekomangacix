@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { MIN_SEARCH_LENGTH, applySearch, searchTokens } from '@/lib/domain/products/catalog';
+import { fetchWithTimeout } from '@/lib/supabaseFetch';
 
 const STOCK_RANK: Record<string, number> = { in_stock: 0, preorder: 1, out_of_stock: 2 };
 const SUGGESTIONS = 6;
+
+/** Un fallo de la base no es "sin resultados": el buscador no debe decir que no hay. */
+const unavailable = () => NextResponse.json({ error: 'Búsqueda no disponible' }, { status: 503 });
 
 /**
  * Menor es mejor. Primero el tomo exacto que se pidió ("jujutsu kaisen 1"
@@ -39,7 +43,7 @@ export async function GET(req: NextRequest) {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: false } },
+    { auth: { persistSession: false }, global: { fetch: fetchWithTimeout } },
   );
 
   const query = applySearch(
@@ -48,7 +52,8 @@ export async function GET(req: NextRequest) {
       .select('id, slug, title, editorial, price_pen, stock_status, images, country_code'),
     q,
   );
-  const { data } = await query.eq('is_active', true).order('title').limit(40);
+  const { data, error } = await query.eq('is_active', true).order('title').limit(40);
+  if (error) return unavailable();
 
   const rows = (data ?? []) as { stock_status: string; title: string }[];
   const ordered = [...rows]
@@ -59,7 +64,8 @@ export async function GET(req: NextRequest) {
 
   // Sin coincidencias exactas: lo más parecido (errores de tipeo, sinónimos
   // como "shingeki" → Attack on Titan). Función de la migración 014.
-  const { data: similar } = await supabase.rpc('search_products_fuzzy', { p_query: q, p_limit: SUGGESTIONS });
+  const { data: similar, error: similarError } = await supabase.rpc('search_products_fuzzy', { p_query: q, p_limit: SUGGESTIONS });
+  if (similarError) return unavailable();
   const fields = ['id', 'slug', 'title', 'editorial', 'price_pen', 'stock_status', 'images', 'country_code'] as const;
   const rowsSimilar = ((similar ?? []) as Record<string, unknown>[]).map((r) =>
     Object.fromEntries(fields.map((f) => [f, r[f]])),
