@@ -4,21 +4,11 @@ import Link from 'next/link';
 import LegalShell, { LegalSection } from '@/components/LegalShell';
 import {
   DELIVERY_DAYS,
-  DEPOSIT_PERCENT,
   FREE_SHIPPING_FROM,
   PICKUP_TEXT,
-  PICKUP_WINDOW_WEEKS,
   REFUND_TIME,
   RETURN_DAYS,
-  SELLOUT_TEXT,
-  arrivalTimesText,
 } from '@/lib/content/policies';
-import { getAvailableCountries } from '@/lib/domain/products/availability';
-
-// Se arma en cada visita, no en el build: lee Supabase (a través de la caché
-// de datos de una hora), y si la base está caída durante un deploy el build
-// fallaba o dejaba guardada una versión sin datos.
-export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Términos y condiciones',
@@ -32,7 +22,6 @@ const SECTIONS = [
   { id: 'servicio',       title: 'Descripción del servicio' },
   { id: 'precios',        title: 'Precios y pagos' },
   { id: 'stock',          title: 'Disponibilidad y stock' },
-  { id: 'preventas',      title: 'Preventas' },
   { id: 'envios',         title: 'Envíos y recojo' },
   { id: 'devoluciones',   title: 'Devoluciones' },
   { id: 'propiedad',      title: 'Propiedad intelectual' },
@@ -41,9 +30,7 @@ const SECTIONS = [
   { id: 'contacto',       title: 'Contacto' },
 ];
 
-export default async function TermsPage() {
-  const arrivals = arrivalTimesText(await getAvailableCountries());
-
+export default function TermsPage() {
   return (
     <LegalShell
       eyebrow="Legal"
@@ -53,7 +40,7 @@ export default async function TermsPage() {
         </>
       }
       heroSubtitle="Las reglas del juego para comprar en NekoMangaCix."
-      updatedAt="noviembre 2026"
+      updatedAt="diciembre 2026"
       sections={SECTIONS}
     >
       <LegalSection id="aceptacion" number="01" title="Aceptación de términos">
@@ -86,22 +73,7 @@ export default async function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="preventas" number="05" title="Preventas">
-        <p>
-          Una preventa se separa pagando el {DEPOSIT_PERCENT} % del valor del tomo; el saldo se paga cuando llega.
-          Las ediciones limitadas pueden requerir otro monto.
-        </p>
-        <p>Tiempos estimados desde el cierre de la preventa: {arrivals}.</p>
-        <p>
-          El pedido depende de la disponibilidad de la editorial. Si un tomo se agota, puedes elegir {SELLOUT_TEXT}.
-        </p>
-        <p>
-          Cuando el pedido llega tienes {PICKUP_WINDOW_WEEKS} semanas para coordinar su recojo o envío. Pasado ese plazo,
-          el monto separado queda como saldo a favor para otra compra.
-        </p>
-      </LegalSection>
-
-      <LegalSection id="envios" number="06" title="Envíos y recojo">
+      <LegalSection id="envios" number="05" title="Envíos y recojo">
         <p>Realizamos envíos a todo el territorio peruano mediante servicios de courier.</p>
         <p>
           El costo depende del destino (ver la tabla en{' '}
@@ -113,17 +85,13 @@ export default async function TermsPage() {
         <p>NekoMangaCix no se responsabiliza por retrasos causados por la empresa de courier.</p>
       </LegalSection>
 
-      <LegalSection id="devoluciones" number="07" title="Devoluciones">
+      <LegalSection id="devoluciones" number="06" title="Devoluciones">
         <p>Aceptamos devoluciones dentro de los {RETURN_DAYS} días calendario desde la recepción del producto.</p>
         <p>El producto debe estar en perfectas condiciones, sin usar y con el embalaje original.</p>
         <p>El cliente asume el costo de devolución. El reembolso se procesa en {REFUND_TIME}.</p>
-        <p>
-          Las preventas no se devuelven una vez confirmado el pedido, salvo que la editorial agote el tomo
-          (ver Preventas).
-        </p>
       </LegalSection>
 
-      <LegalSection id="propiedad" number="08" title="Propiedad intelectual">
+      <LegalSection id="propiedad" number="07" title="Propiedad intelectual">
         <p>
           Todo el contenido de este sitio (imágenes, textos, logos) es propiedad de NekoMangaCix o de sus
           respectivos titulares y está protegido por las leyes de propiedad intelectual. Queda prohibida
@@ -131,21 +99,21 @@ export default async function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="responsabilidad" number="09" title="Limitación de responsabilidad">
+      <LegalSection id="responsabilidad" number="08" title="Limitación de responsabilidad">
         <p>
           NekoMangaCix no será responsable por daños indirectos, incidentales o consecuentes derivados
           del uso de nuestros productos o servicios.
         </p>
       </LegalSection>
 
-      <LegalSection id="modificaciones" number="10" title="Modificaciones">
+      <LegalSection id="modificaciones" number="09" title="Modificaciones">
         <p>
           Nos reservamos el derecho de modificar estos términos en cualquier momento. Los cambios entran
           en vigor desde su publicación en este sitio.
         </p>
       </LegalSection>
 
-      <LegalSection id="contacto" number="11" title="Contacto">
+      <LegalSection id="contacto" number="10" title="Contacto">
         <p>
           Para consultas sobre estos términos, contáctanos en{' '}
           <a href="mailto:contacto@nekomangacix.com" className="text-neko-magenta-ink font-semibold hover:underline">

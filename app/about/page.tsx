@@ -63,7 +63,7 @@ function getServices(countryNames: string[]) {
   return [
     { icon: Truck,         title: 'Envío a todo el Perú',  desc: 'Olva Courier y Shalom, o recojo gratis en nuestra tienda de Chiclayo.' },
     { icon: Ticket,        title: 'Precios competitivos',  desc: `Ofertas regulares y ${Math.round(FIRST_PURCHASE_DISCOUNT_RATE * 100)} % en tu primera compra con cuenta.` },
-    { icon: MessageCircle, title: 'Atención por WhatsApp', desc: 'Preguntas, recomendaciones y preventas — respondemos rápido.' },
+    { icon: MessageCircle, title: 'Atención por WhatsApp', desc: 'Preguntas, recomendaciones y pedidos — respondemos rápido.' },
     { icon: BookOpenText,  title: 'Catálogo curado',       desc: `${origins} y coleccionables originales.` },
   ];
 }

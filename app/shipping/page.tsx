@@ -191,7 +191,6 @@ export default function ShippingPage() {
               <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1.5 list-disc list-inside marker:text-[#eab308]">
                 <li>Los tiempos son estimados y pueden variar por factores externos.</li>
                 <li>NekoMangaCix no se responsabiliza por demoras del courier.</li>
-                <li>Las preventas suman el tiempo de llegada de la editorial al de envío (ver <Link href="/faq" className="font-semibold underline underline-offset-2">preguntas frecuentes</Link>).</li>
                 <li>Proporciona una dirección completa y un teléfono disponible.</li>
               </ul>
             </div>

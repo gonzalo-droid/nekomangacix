@@ -15,7 +15,6 @@ import { useDismissable } from '@/hooks/useDismissable';
 const NAV = [
   { href: '/', label: 'Inicio', exact: true },
   { href: '/products', label: 'Catálogo', exact: false },
-  { href: '/products?stock=preorder', label: 'Preventas', exact: false, badge: true },
 ] as const;
 
 export default function Header() {
@@ -37,12 +36,8 @@ export default function Header() {
   const cartCount = isHydrated ? getTotalItems() : 0;
 
   const isActive = (href: string, exact: boolean) => {
-    // Un atajo con filtro (Preventas) comparte ruta con Catálogo: marcarlo por
-    // la ruta encendía los dos a la vez.
-    if (href.includes('?')) return false;
-    const base = href.split('?')[0];
-    if (exact) return pathname === base;
-    return pathname === base || pathname.startsWith(`${base}/`);
+    if (exact) return pathname === href;
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
@@ -91,12 +86,6 @@ export default function Header() {
                   }`}
                 >
                   {item.label}
-                  {'badge' in item && item.badge && (
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ec4899] opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#ec4899]" />
-                    </span>
-                  )}
                 </Link>
               );
             })}
@@ -183,12 +172,6 @@ export default function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   {item.label}
-                  {'badge' in item && item.badge && (
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#ec4899] bg-[#ec4899]/10 px-2 py-0.5 rounded-full">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#ec4899] animate-pulse" />
-                      Activas
-                    </span>
-                  )}
                 </Link>
               );
             })}

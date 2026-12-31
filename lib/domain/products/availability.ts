@@ -3,18 +3,18 @@ import { COUNTRIES, COUNTRY_CODES, type CountryCode } from '@/lib/constants/coun
 import { parseCatalogQuery, queryCatalogFacets, type FacetCounts } from './catalog';
 
 /**
- * Conteos del catálogo completo, sin filtros: cuántos productos activos hay por
- * tipo, país, editorial y disponibilidad. Con ellos el catálogo y el sitemap
+ * Conteos del catálogo completo, sin filtros: cuántos productos en stock hay
+ * por tipo, país, editorial y demografía. Con ellos el catálogo y el sitemap
  * deciden qué vistas tienen productos y merecen estar en Google.
  */
 export const getCatalogOverview = unstable_cache(
   async (): Promise<FacetCounts> => queryCatalogFacets(parseCatalogQuery({})),
-  ['catalog-overview'],
+  ['catalog-overview-in-stock'],
   { revalidate: 3600, tags: ['products'] },
 );
 
 /**
- * Países que hoy tienen al menos un producto activo.
+ * Países que hoy tienen al menos un producto en stock.
  *
  * Los textos del sitio nombraban Argentina, México, España y Japón aunque el
  * catálogo solo tuviera dos de ellos. Con esto un país aparece en la portada
@@ -25,7 +25,7 @@ const loadAvailableCountries = unstable_cache(
     const facets = await getCatalogOverview();
     return COUNTRY_CODES.filter((code) => (facets.country[code] ?? 0) > 0);
   },
-  ['catalog-available-countries'],
+  ['catalog-available-countries-in-stock'],
   { revalidate: 3600, tags: ['products'] },
 );
 

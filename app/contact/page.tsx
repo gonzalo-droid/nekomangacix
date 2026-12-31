@@ -9,12 +9,12 @@ import { STORE, WHATSAPP_URL } from '@/lib/site';
 export const metadata: Metadata = pageMetadata({
   title: 'Contacto',
   description:
-    'Escríbenos por WhatsApp: pedidos, preventas y recomendaciones de manga y coleccionables en todo el Perú.',
+    'Escríbenos por WhatsApp: pedidos, consultas y recomendaciones de manga y coleccionables en todo el Perú.',
   path: '/contact',
 });
 
 // Las mismas respuestas que /faq: salen de una sola fuente.
-const FAQS = pickFaq(getFaqSections([]), ['envio-tiempo', 'recojo', 'metodos-pago', 'devolver']);
+const FAQS = pickFaq(getFaqSections(), ['envio-tiempo', 'recojo', 'metodos-pago', 'devolver']);
 
 /**
  * Atajos de WhatsApp con el mensaje ya escrito. Reemplazan al formulario de
@@ -23,7 +23,6 @@ const FAQS = pickFaq(getFaqSections([]), ['envio-tiempo', 'recojo', 'metodos-pag
 const TOPICS = [
   { label: 'Consultar mi pedido', text: 'Hola, quiero consultar por mi pedido #' },
   { label: 'Preguntar por un manga', text: 'Hola, ¿tienen o pueden conseguir este manga? ' },
-  { label: 'Preventas', text: 'Hola, quiero información sobre las preventas.' },
   { label: 'Otra consulta', text: 'Hola Neko Manga Cix, tengo una consulta.' },
 ];
 

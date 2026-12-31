@@ -3,18 +3,14 @@
  *
  * El flag vive en `products.attributes.featured` (booleano) en vez de una
  * columna propia: la migración 010 ya dejó un índice GIN sobre `attributes`,
- * así que la consulta por contención (`attributes @> {"featured": true}`)
- * lo aprovecha sin necesidad de migrar el esquema.
+ * así que no hizo falta migrar el esquema.
  *
  * El home agrupa por país, así que cada país destaca sus propios productos.
  */
 
 export const FEATURED_ATTRIBUTE = 'featured';
 
-/** Filtro de contención para PostgREST / supabase-js `.contains()`. */
-export const FEATURED_FILTER = { [FEATURED_ATTRIBUTE]: true } as const;
-
-/** Máximo de destacados que el home muestra por país. */
+/** Máximo de productos que el home muestra por país. */
 export const MAX_FEATURED_PER_COUNTRY = 10;
 
 /**

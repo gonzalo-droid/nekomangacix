@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { MIN_SEARCH_LENGTH, applySearch, searchTokens } from '@/lib/domain/products/catalog';
+import { SELLABLE_STOCK_STATUS } from '@/lib/domain/products/catalogOptions';
 import { fetchWithTimeout } from '@/lib/supabaseFetch';
 
-const STOCK_RANK: Record<string, number> = { in_stock: 0, preorder: 1, out_of_stock: 2 };
 const SUGGESTIONS = 6;
 
 /** Un fallo de la base no es "sin resultados": el buscador no debe decir que no hay. */
@@ -27,7 +27,7 @@ function relevance(title: string, query: string): number {
 
 /**
  * Sugerencias del buscador del encabezado. Busca igual que el catálogo
- * (palabra por palabra) y muestra primero lo que está en stock, por título:
+ * (palabra por palabra), solo lo que está en stock, por título:
  * antes buscaba la frase exacta, sin orden, y "naruto" mostraba los tomos
  * 55, 56 y 57 en vez del 1.
  *
@@ -52,12 +52,12 @@ export async function GET(req: NextRequest) {
       .select('id, slug, title, editorial, price_pen, stock_status, images, country_code'),
     q,
   );
-  const { data, error } = await query.eq('is_active', true).order('title').limit(40);
+  const { data, error } = await query.eq('is_active', true).eq('stock_status', SELLABLE_STOCK_STATUS).order('title').limit(40);
   if (error) return unavailable();
 
-  const rows = (data ?? []) as { stock_status: string; title: string }[];
+  const rows = (data ?? []) as { title: string }[];
   const ordered = [...rows]
-    .sort((a, b) => relevance(a.title, q) - relevance(b.title, q) || (STOCK_RANK[a.stock_status] ?? 3) - (STOCK_RANK[b.stock_status] ?? 3))
+    .sort((a, b) => relevance(a.title, q) - relevance(b.title, q))
     .slice(0, SUGGESTIONS);
 
   if (ordered.length > 0) return NextResponse.json(ordered);
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
   const { data: similar, error: similarError } = await supabase.rpc('search_products_fuzzy', { p_query: q, p_limit: SUGGESTIONS });
   if (similarError) return unavailable();
   const fields = ['id', 'slug', 'title', 'editorial', 'price_pen', 'stock_status', 'images', 'country_code'] as const;
-  const rowsSimilar = ((similar ?? []) as Record<string, unknown>[]).map((r) =>
+  const rowsSimilar = ((similar ?? []) as Record<string, unknown>[]).filter((r) => r.stock_status === SELLABLE_STOCK_STATUS).map((r) =>
     Object.fromEntries(fields.map((f) => [f, r[f]])),
   );
   return NextResponse.json(rowsSimilar);
