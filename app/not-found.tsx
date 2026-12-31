@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Search, Home, BookOpenText } from 'lucide-react';
+import { Home, BookOpenText } from 'lucide-react';
 
 export const metadata = {
   title: 'Página no encontrada',
@@ -14,17 +14,9 @@ const SALIDAS = [
     href: '/products',
     icon: BookOpenText,
     title: 'Ver el catálogo',
-    desc: 'Más de 6.000 títulos de manga y coleccionables originales.',
+    desc: 'Manga y coleccionables originales, en stock.',
     accent: 'text-neko-magenta-ink',
     bg: 'bg-[#ec4899]/10',
-  },
-  {
-    href: '/products?stock=preorder',
-    icon: Search,
-    title: 'Preventas activas',
-    desc: 'Asegura tu ejemplar antes de que llegue.',
-    accent: 'text-neko-cyan-ink',
-    bg: 'bg-[#06b6d4]/10',
   },
   {
     href: '/',
@@ -52,7 +44,7 @@ export default function NotFound() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-3 sm:grid-cols-3">
+      <div className="mt-10 grid gap-3 sm:grid-cols-2">
         {SALIDAS.map(({ href, icon: Icon, title, desc, accent, bg }) => (
           <Link
             key={href}

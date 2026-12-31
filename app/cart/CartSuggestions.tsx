@@ -8,6 +8,7 @@ import ProductCarousel from '@/components/ProductCarousel';
 import { createSupabaseClient } from '@/core/supabase/client';
 import { dbRowToProduct } from '@/lib/productMappers';
 import { CARD_COLUMNS } from '@/lib/domain/products/featured';
+import { SELLABLE_STOCK_STATUS } from '@/lib/domain/products/catalogOptions';
 
 interface Props {
   items: CartItem[];
@@ -57,7 +58,7 @@ export default function CartSuggestions({ items }: Props) {
               .from('products')
               .select(CARD_COLUMNS)
               .eq('is_active', true)
-              .neq('stock_status', 'out_of_stock')
+              .eq('stock_status', SELLABLE_STOCK_STATUS)
               .in(column, values)
               .not('id', 'in', exclude)
               .order('title')

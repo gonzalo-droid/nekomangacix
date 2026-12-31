@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Product } from '@/lib/products';
 import { dbRowToProduct } from '@/lib/productMappers';
 import { fetchWithTimeout } from '@/lib/supabaseFetch';
-import { CARD_COLUMNS } from './featured';
+import { CARD_COLUMNS, FEATURED_ATTRIBUTE } from './featured';
 import { isCountryCode, type CountryCode } from '@/lib/constants/countries';
 import { isProductType, type ProductType } from '@/lib/constants/productTypes';
 import { isDemographic, type Demographic } from '@/lib/constants/demographics';
@@ -14,10 +14,9 @@ export {
   DEFAULT_SORT,
   type SortOption,
 } from './catalogOptions';
-import { DEFAULT_SORT, ITEMS_PER_PAGE, MIN_SEARCH_LENGTH, SORT_OPTIONS, type SortOption } from './catalogOptions';
-
-/** Orden de los grupos en `recommended`. */
-const STOCK_STATUSES = ['in_stock', 'preorder', 'out_of_stock'];
+import {
+  DEFAULT_SORT, ITEMS_PER_PAGE, MIN_SEARCH_LENGTH, SELLABLE_STOCK_STATUS, SORT_OPTIONS, type SortOption,
+} from './catalogOptions';
 
 /** Palabras que no ayudan a buscar y, solas, coinciden con casi todo. */
 const STOPWORDS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'en', 'the', 'of', 'vol', 'tomo']);
@@ -61,7 +60,7 @@ export function applySearch(query: any, text: string) {
  * Productos parecidos a lo buscado, para cuando la búsqueda exacta da 0:
  * tolera errores de tipeo ("atack on titan") y usa la tabla de sinónimos
  * ("shingeki" → Attack on Titan). Función `search_products_fuzzy` (migración
- * 014); en stock primero.
+ * 014), que ya ordena lo que está en stock primero.
  */
 export async function querySimilarProducts(text: string, limit = 18): Promise<Product[]> {
   const supabase = getClient();
@@ -71,7 +70,9 @@ export async function querySimilarProducts(text: string, limit = 18): Promise<Pr
     p_limit: limit,
   });
   if (error || !data) return [];
-  return (data as Record<string, unknown>[]).map(dbRowToProduct);
+  return (data as Record<string, unknown>[])
+    .filter((row) => row.stock_status === SELLABLE_STOCK_STATUS)
+    .map(dbRowToProduct);
 }
 
 export interface CatalogQuery {
@@ -84,7 +85,6 @@ export interface CatalogQuery {
   countries: CountryCode[];
   editorials: string[];
   demographics: Demographic[];
-  stock: string[];
   sort: SortOption;
   page: number;
 }
@@ -95,11 +95,10 @@ export interface FacetCounts {
   country: Record<string, number>;
   editorial: Record<string, number>;
   demographic: Record<string, number>;
-  stock: Record<string, number>;
 }
 
 export const EMPTY_FACETS: FacetCounts = {
-  total: 0, type: {}, country: {}, editorial: {}, demographic: {}, stock: {},
+  total: 0, type: {}, country: {}, editorial: {}, demographic: {},
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -146,7 +145,6 @@ export function parseCatalogQuery(params: RawParams): CatalogQuery {
     countries: parseList(params.country).filter(isCountryCode),
     editorials: parseList(params.editorial),
     demographics: parseList(params.demographic).filter(isDemographic),
-    stock: parseList(params.stock).filter((s) => STOCK_STATUSES.includes(s)),
     sort: SORT_OPTIONS.includes(sortParam) ? sortParam : DEFAULT_SORT,
     page: Number.isFinite(page) && page > 0 ? Math.floor(page) : 1,
   };
@@ -158,7 +156,7 @@ export function isDefaultQuery(q: CatalogQuery): boolean {
     !q.search && !q.author && q.minPrice === null && q.maxPrice === null &&
     !q.series && q.types.length === 0 && q.countries.length === 0 &&
     q.editorials.length === 0 && q.demographics.length === 0 &&
-    q.stock.length === 0 && q.sort === DEFAULT_SORT && q.page === 1
+    q.sort === DEFAULT_SORT && q.page === 1
   );
 }
 
@@ -193,6 +191,7 @@ const SORT_COLUMNS: Record<SortOption, { column: string; ascending: boolean }> =
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function applyFilters(query: any, q: CatalogQuery) {
+  query = query.eq('stock_status', SELLABLE_STOCK_STATUS);
   if (q.search) query = applySearch(query, q.search);
   if (q.author) query = query.ilike('author', `%${q.author}%`);
   if (q.minPrice !== null) query = query.gte('price_pen', q.minPrice);
@@ -202,7 +201,6 @@ function applyFilters(query: any, q: CatalogQuery) {
   if (q.countries.length) query = query.in('country_code', q.countries);
   if (q.editorials.length) query = query.in('editorial', q.editorials);
   if (q.demographics.length) query = query.in('demographic', q.demographics);
-  if (q.stock.length) query = query.in('stock_status', q.stock);
   return query;
 }
 
@@ -214,7 +212,6 @@ export async function queryCatalogPage(
 ): Promise<{ products: Product[]; total: number | null }> {
   const supabase = getClient();
   if (!supabase) return { products: [], total: 0 };
-  if (q.sort === 'recommended') return queryRecommendedPage(supabase, q);
 
   const sort = SORT_COLUMNS[q.sort];
   const from = (q.page - 1) * ITEMS_PER_PAGE;
@@ -225,6 +222,9 @@ export async function queryCatalogPage(
     .eq('is_active', true);
 
   query = applyFilters(query, q);
+  if (q.sort === 'recommended') {
+    query = query.order(`attributes->${FEATURED_ATTRIBUTE}`, { ascending: false, nullsFirst: false });
+  }
 
   const { data, error, count } = await query
     .order(sort.column, { ascending: sort.ascending })
@@ -240,62 +240,10 @@ export async function queryCatalogPage(
 }
 
 /**
- * Orden recomendado sin tocar la base: PostgREST no ordena por una expresión,
- * así que el catálogo se trata como grupos consecutivos (en stock, preventa,
- * agotado), cada uno por título. Se cuenta cada grupo y se pide solo el tramo
- * que cae en la página; una página puede juntar el final de un grupo con el
- * principio del siguiente.
- */
-async function queryRecommendedPage(
-  supabase: SupabaseClient,
-  q: CatalogQuery,
-): Promise<{ products: Product[]; total: number | null }> {
-  const groups = q.stock.length ? STOCK_STATUSES.filter((st) => q.stock.includes(st)) : STOCK_STATUSES;
-  // Los filtros se aplican después de `select`: es el constructor que los tiene.
-  const base = (columns: string, options?: { count: 'exact'; head: true }) =>
-    applyFilters((supabase as any).from('products').select(columns, options), { ...q, stock: [] });
-
-  const counts = await Promise.all(
-    groups.map(async (status) => {
-      const { count, error } = await base('id', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .eq('stock_status', status);
-      if (error) throw new CatalogUnavailableError(`count ${status}`, error);
-      return count ?? 0;
-    }),
-  );
-  const total = counts.reduce((sum, c) => sum + c, 0);
-
-  let from = (q.page - 1) * ITEMS_PER_PAGE;
-  let remaining = ITEMS_PER_PAGE;
-  const products: Product[] = [];
-
-  for (let i = 0; i < groups.length && remaining > 0; i++) {
-    if (from >= counts[i]) {
-      from -= counts[i];
-      continue;
-    }
-    const to = Math.min(counts[i], from + remaining) - 1;
-    const { data, error } = await base(CARD_COLUMNS)
-      .eq('is_active', true)
-      .eq('stock_status', groups[i])
-      .order('title', { ascending: true })
-      .order('id', { ascending: true })
-      .range(from, to);
-    if (error || !data) throw new CatalogUnavailableError(`page ${groups[i]}`, error);
-    products.push(...(data as Record<string, unknown>[]).map(dbRowToProduct));
-    remaining -= data.length;
-    from = 0;
-  }
-
-  return { products, total };
-}
-
-/**
  * Contadores de cada filtro. Usa la función `catalog_facets` (migración 013).
  *
  * Si la función todavía no está aplicada en la base, cae a un conteo en el
- * servidor leyendo solo las 5 columnas de faceta — más lento, pero mantiene
+ * servidor leyendo solo las 4 columnas de faceta — más lento, pero mantiene
  * el panel funcionando en vez de romperlo.
  */
 export async function queryCatalogFacets(q: CatalogQuery): Promise<FacetCounts> {
@@ -317,7 +265,7 @@ export async function queryCatalogFacets(q: CatalogQuery): Promise<FacetCounts> 
     p_countries: q.countries.length ? q.countries : null,
     p_editorials: q.editorials.length ? q.editorials : null,
     p_demographics: q.demographics.length ? q.demographics : null,
-    p_stock: q.stock.length ? q.stock : null,
+    p_stock: [SELLABLE_STOCK_STATUS],
   });
 
   if (!error && data) return { ...EMPTY_FACETS, ...(data as FacetCounts) };
@@ -334,12 +282,12 @@ async function facetsFallback(supabase: SupabaseClient, q: CatalogQuery): Promis
   // necesita el conteo *sin* su propia dimensión.
   const nonStructural: CatalogQuery = {
     ...q,
-    types: [], countries: [], editorials: [], demographics: [], stock: [],
+    types: [], countries: [], editorials: [], demographics: [],
   };
 
   type Row = {
     type: string; country_code: string; editorial: string;
-    demographic: string | null; stock_status: string;
+    demographic: string | null;
   };
 
   // PostgREST corta en 1.000 filas por respuesta (`max-rows`), así que hay que
@@ -349,7 +297,7 @@ async function facetsFallback(supabase: SupabaseClient, q: CatalogQuery): Promis
   for (let from = 0; from < 50_000; from += PAGE) {
     let query = (supabase as any)
       .from('products')
-      .select('type,country_code,editorial,demographic,stock_status')
+      .select('type,country_code,editorial,demographic')
       .eq('is_active', true);
     query = applyFilters(query, nonStructural);
 
@@ -365,8 +313,7 @@ async function facetsFallback(supabase: SupabaseClient, q: CatalogQuery): Promis
     (skip === 'country' || !q.countries.length || q.countries.includes(r.country_code as CountryCode)) &&
     (skip === 'editorial' || !q.editorials.length || q.editorials.includes(r.editorial)) &&
     (skip === 'demographic' || !q.demographics.length ||
-      (r.demographic !== null && q.demographics.includes(r.demographic as Demographic))) &&
-    (skip === 'stock' || !q.stock.length || q.stock.includes(r.stock_status));
+      (r.demographic !== null && q.demographics.includes(r.demographic as Demographic)));
 
   const tally = (skip: keyof FacetCounts, get: (r: Row) => string | null) => {
     const out: Record<string, number> = {};
@@ -385,6 +332,5 @@ async function facetsFallback(supabase: SupabaseClient, q: CatalogQuery): Promis
     country: tally('country', (r) => r.country_code),
     editorial: tally('editorial', (r) => r.editorial),
     demographic: tally('demographic', (r) => r.demographic),
-    stock: tally('stock', (r) => r.stock_status),
   };
 }

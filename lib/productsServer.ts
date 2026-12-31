@@ -8,10 +8,10 @@ import { fetchWithTimeout } from './supabaseFetch';
 import { findRelatedProducts } from './domain/products/related';
 import {
   CARD_COLUMNS,
-  FEATURED_FILTER,
   MAX_FEATURED_PER_COUNTRY,
   isFeatured,
 } from './domain/products/featured';
+import { SELLABLE_STOCK_STATUS } from './domain/products/catalogOptions';
 import type { CountryCode } from './constants/countries';
 
 function getClient() {
@@ -64,34 +64,33 @@ export async function getAllActiveProducts(): Promise<Product[]> {
 }
 
 /**
- * Filas destacadas del home, en caché una hora; el admin la invalida con la
+ * Productos del home, los destacados primero, en caché una hora; el admin la invalida con la
  * etiqueta `products`. Lanza si Supabase falla: así el vacío no se guarda y se
  * sigue mostrando la versión anterior.
  */
 const loadFeaturedProducts = unstable_cache(
   async (): Promise<Product[]> => {
     const supabase = getClient();
-    if (!supabase) return staticProducts.filter((p) => isFeatured(p.attributes));
+    if (!supabase) return staticProducts;
 
     const { data, error } = await supabase
       .from('products')
       .select(CARD_COLUMNS)
       .eq('is_active', true)
-      .contains('attributes', FEATURED_FILTER)
+      .eq('stock_status', SELLABLE_STOCK_STATUS)
       .order('title', { ascending: true });
     if (error) throw new Error('Featured products query failed', { cause: error });
-    return (data as unknown as Record<string, unknown>[]).map(dbRowToProduct);
+    return (data as unknown as Record<string, unknown>[])
+      .map(dbRowToProduct)
+      .sort((a, b) => Number(isFeatured(b.attributes)) - Number(isFeatured(a.attributes)));
   },
-  ['featured-products'],
+  ['home-products-in-stock'],
   { revalidate: 3600, tags: ['products'] },
 );
 
 /**
- * Productos destacados para el home, agrupados por país.
- *
- * Trae solo las filas marcadas con `attributes.featured` y solo las columnas
- * que renderiza la card. Antes el home pedía el catálogo completo (6k+ filas
- * con sinopsis incluidas) para quedarse con unas pocas.
+ * Productos del home, agrupados por país: primero los marcados con
+ * `attributes.featured` y, hasta completar la sección, el resto del stock.
  *
  * Si Supabase falla y no hay versión en caché, el home sale sin estas secciones
  * (el resto de la portada no depende de la base).
@@ -120,6 +119,7 @@ export const getProductBySlugServer = cache(async (slug: string): Promise<Produc
       .select('*')
       .eq('slug', slug)
       .eq('is_active', true)
+      .eq('stock_status', SELLABLE_STOCK_STATUS)
       .maybeSingle();
     // Lanzar en vez de devolver null: con ISR un null quedaría cacheado como 404
     // de un producto real. Un error deja servir la versión anterior de la ficha.
@@ -158,6 +158,7 @@ export async function getRelatedProductsServer(slug: string, limit = 6): Promise
           .from('products')
           .select(CARD_COLUMNS)
           .eq('is_active', true)
+          .eq('stock_status', SELLABLE_STOCK_STATUS)
           .eq('series', product.series)
           .neq('slug', slug);
         if (seriesData) candidates.push(...(seriesData as unknown as Record<string, unknown>[]));
@@ -169,6 +170,7 @@ export async function getRelatedProductsServer(slug: string, limit = 6): Promise
           .from('products')
           .select(CARD_COLUMNS)
           .eq('is_active', true)
+          .eq('stock_status', SELLABLE_STOCK_STATUS)
           .neq('slug', slug)
           .eq('editorial', product.editorial)
           .limit(limit * 4);
@@ -197,7 +199,7 @@ export interface ProductSitemapEntry {
 }
 
 /**
- * Slugs de todos los productos activos con su fecha de modificación.
+ * Slugs de todos los productos en stock con su fecha de modificación.
  *
  * PostgREST devuelve como máximo 1.000 filas por consulta, así que hay que
  * pedir el catálogo por tramos (~7 consultas). Por eso va en caché una hora:
@@ -219,6 +221,7 @@ export const getProductSitemapEntries = unstable_cache(
         .from('products')
         .select('slug, updated_at')
         .eq('is_active', true)
+        .eq('stock_status', SELLABLE_STOCK_STATUS)
         .order('slug')
         .range(from, from + PAGE - 1);
       if (error) throw new Error('Sitemap products query failed', { cause: error });
@@ -228,6 +231,6 @@ export const getProductSitemapEntries = unstable_cache(
       if (data.length < PAGE) return entries;
     }
   },
-  ['sitemap-products'],
+  ['sitemap-products-in-stock'],
   { revalidate: 3600, tags: ['products'] },
 );

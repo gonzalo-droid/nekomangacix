@@ -2,19 +2,14 @@
  * Preguntas frecuentes. Las usan `/faq` (todas) y `/contact` (unas pocas, por
  * `id`). Los datos de políticas salen de `policies.ts`.
  */
-import type { CountryCode } from '@/lib/constants/countries';
 import { STORE, YAPE_PLIN_NUMBER } from '@/lib/site';
 import {
   CHEAPEST_DELIVERY,
   DELIVERY_DAYS,
-  DEPOSIT_PERCENT,
   FREE_SHIPPING_FROM,
   PICKUP_TEXT,
-  PICKUP_WINDOW_WEEKS,
   REFUND_TIME,
   RETURN_DAYS,
-  SELLOUT_TEXT,
-  arrivalTimesText,
 } from './policies';
 
 export interface FaqItem {
@@ -28,7 +23,7 @@ export interface FaqSection {
   items: FaqItem[];
 }
 
-export function getFaqSections(countries: readonly CountryCode[]): FaqSection[] {
+export function getFaqSections(): FaqSection[] {
   return [
     {
       category: 'Pedidos',
@@ -47,31 +42,6 @@ export function getFaqSections(countries: readonly CountryCode[]): FaqSection[] 
           id: 'modificar',
           q: '¿Puedo modificar mi pedido?',
           a: 'Solo antes de confirmar el pago. Escríbenos por WhatsApp de inmediato si necesitas cambios.',
-        },
-      ],
-    },
-    {
-      category: 'Preventas',
-      items: [
-        {
-          id: 'preventa',
-          q: '¿Qué es una preventa?',
-          a: `Son tomos que aún no llegan. Los separas pagando el ${DEPOSIT_PERCENT} % de su valor y el resto cuando llegan. Las ediciones limitadas pueden pedir otro monto.`,
-        },
-        {
-          id: 'preventa-tiempos',
-          q: '¿Cuánto demora una preventa?',
-          a: `Se cuenta desde el cierre de la preventa. ${arrivalTimesText(countries)}.`,
-        },
-        {
-          id: 'agotado',
-          q: '¿Qué pasa si la editorial agota un tomo que separé?',
-          a: `Tú eliges: ${SELLOUT_TEXT}.`,
-        },
-        {
-          id: 'plazo-recojo',
-          q: '¿Cuánto tiempo tengo para recoger mi pedido?',
-          a: `${PICKUP_WINDOW_WEEKS} semanas desde que llega. Pasado ese plazo, lo que separaste queda como saldo a favor para otra compra.`,
         },
       ],
     },
@@ -151,7 +121,7 @@ export function getFaqSections(countries: readonly CountryCode[]): FaqSection[] 
         {
           id: 'devolver',
           q: '¿Puedo devolver un manga?',
-          a: `Sí, dentro de los ${RETURN_DAYS} días de recibido, si está en perfecto estado y con su embalaje original. Las preventas no se devuelven una vez confirmadas, salvo que la editorial agote el tomo.`,
+          a: `Sí, dentro de los ${RETURN_DAYS} días de recibido, si está en perfecto estado y con su embalaje original.`,
         },
         {
           id: 'proceso-devolucion',

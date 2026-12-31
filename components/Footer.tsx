@@ -21,8 +21,6 @@ const SOCIALS = [
 
 const EXPLORE_LINKS = [
   { href: '/products', label: 'Todo el catálogo' },
-  { href: '/products?stock=preorder', label: 'Preventas activas' },
-  { href: '/products?stock=in_stock', label: 'En stock' },
   { href: '/products?type=figure', label: 'Figuras coleccionables' },
   { href: '/products?type=manga', label: 'Manga' },
 ];
@@ -63,7 +61,7 @@ export default function Footer() {
                   ¿Dudas sobre tu pedido?
                 </h2>
                 <p className="text-gray-400 text-sm mt-2">
-                  Escríbenos y te respondemos en minutos. Productos, envíos, preventas.
+                  Escríbenos y te respondemos en minutos. Productos, pagos y envíos.
                 </p>
               </div>
               <div className="flex flex-col items-start sm:items-end gap-2 flex-shrink-0">

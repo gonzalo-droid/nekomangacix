@@ -11,12 +11,6 @@ import { DEMOGRAPHICS, DEMOGRAPHIC_LABELS, type Demographic } from '@/lib/consta
 const PRICE_MIN = 0;
 const PRICE_MAX = 300;
 
-const STOCK_OPTIONS = [
-  { value: 'in_stock', label: 'En stock' },
-  { value: 'preorder', label: 'Preventa' },
-  { value: 'out_of_stock', label: 'Agotado' },
-];
-
 const TYPE_ICONS: Record<string, string> = {
   manga: '📖',
   figure: '🗿',
@@ -42,12 +36,10 @@ interface FiltersProps {
   onDemographicChange: (demographics: Demographic[]) => void;
   onCountryChange: (countries: CountryCode[]) => void;
   onEditorialChange: (editorials: string[]) => void;
-  onStockChange: (stocks: string[]) => void;
   selectedType: ProductType[];
   selectedDemographic: Demographic[];
   selectedCountry: CountryCode[];
   selectedEditorial: string[];
-  selectedStock: string[];
   /** Valores iniciales de los inputs libres, para reflejar la URL al cargar */
   initialSearch?: string;
   initialAuthor?: string;
@@ -57,7 +49,6 @@ interface FiltersProps {
   demographicCounts: Record<string, number>;
   countryCounts: Record<string, number>;
   editorialCounts: Record<string, number>;
-  stockCounts: Record<string, number>;
 }
 
 function Section({
@@ -94,9 +85,9 @@ function Section({
 
 export default function Filters({
   onSearch, onAuthorChange, onPriceChange, onTypeChange,
-  onDemographicChange, onCountryChange, onEditorialChange, onStockChange,
-  selectedType, selectedDemographic, selectedCountry, selectedEditorial, selectedStock,
-  typeCounts, demographicCounts, countryCounts, editorialCounts, stockCounts,
+  onDemographicChange, onCountryChange, onEditorialChange,
+  selectedType, selectedDemographic, selectedCountry, selectedEditorial,
+  typeCounts, demographicCounts, countryCounts, editorialCounts,
   initialSearch = '', initialAuthor = '', initialMinPrice = null, initialMaxPrice = null,
 }: FiltersProps) {
   const [searchQuery, setSearchQuery] = useState(initialSearch);
@@ -108,7 +99,6 @@ export default function Filters({
 
   const activeCount =
     (searchQuery ? 1 : 0) +
-    selectedStock.length +
     selectedType.length +
     selectedDemographic.length +
     selectedCountry.length +
@@ -121,7 +111,6 @@ export default function Filters({
     onSearch(''); onAuthorChange(''); onPriceChange(PRICE_MIN, Infinity);
     onTypeChange([]); onDemographicChange([]);
     onCountryChange([]); onEditorialChange([]);
-    onStockChange([]);
   };
 
   const minPct = ((priceRange[0] - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
@@ -145,16 +134,6 @@ export default function Filters({
         count: demographicCounts[d] ?? 0,
       })),
     [demographicCounts]
-  );
-
-  const stockOptions = useMemo(
-    () =>
-      STOCK_OPTIONS.map((s) => ({
-        value: s.value,
-        label: s.label,
-        count: stockCounts[s.value] ?? 0,
-      })),
-    [stockCounts]
   );
 
   const countryOptions = useMemo(
@@ -184,11 +163,10 @@ export default function Filters({
   // (salvo que ya esté marcada, para poder desmarcarla). Si los contadores no
   // llegaron, se muestran todas en vez de dejar el panel vacío.
   const hasCounts =
-    Object.keys(stockCounts).length + Object.keys(typeCounts).length + Object.keys(countryCounts).length > 0;
+    Object.keys(typeCounts).length + Object.keys(countryCounts).length > 0;
   const withResults = <T extends { value: string; count: number }>(options: T[], selected: readonly string[]) =>
     hasCounts ? options.filter((o) => o.count > 0 || selected.includes(o.value)) : options;
 
-  const visibleStock = withResults(stockOptions, selectedStock);
   const visibleTypes = withResults(typeOptions, selectedType);
   const visibleDemographics = withResults(demographicOptions, selectedDemographic);
   const visibleCountries = withResults(countryOptions, selectedCountry);
@@ -233,16 +211,6 @@ export default function Filters({
               className="w-full pl-8 pr-3 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#2b496d]/40 focus:border-[#2b496d] transition-all"
             />
           </div>
-        </Section>
-
-        {/* 2. Disponibilidad */}
-        <Section id="stock" title="Disponibilidad" badge={selectedStock.length}>
-          <MultiSelectFilterGroup
-            options={visibleStock}
-            selected={selectedStock}
-            onChange={onStockChange}
-            searchable={false}
-          />
         </Section>
 
         {/* 3. Tipo */}

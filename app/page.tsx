@@ -4,7 +4,6 @@ import CampaignHero from '@/components/home/CampaignHero';
 import { getHeroSlides } from '@/lib/content/campaigns';
 import HomeProductSections from '@/components/HomeProductSections';
 import { ProductCardSkeleton } from '@/components/Skeleton';
-import { getAvailableCountries } from '@/lib/domain/products/availability';
 import JsonLd from '@/components/JsonLd';
 import NextEventSection from '@/components/home/NextEventSection';
 import OrderPoliciesSection from '@/components/home/OrderPoliciesSection';
@@ -24,7 +23,7 @@ const HOME_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
 const homeMetadata = pageMetadata({
   title: HOME_TITLE,
   description:
-    'Catálogo de manga en español y figuras coleccionables originales. Compra en stock o reserva en preventa. Envíos a todo el Perú.',
+    'Catálogo de manga en español y figuras coleccionables originales. Todo en stock, listo para enviar. Envíos a todo el Perú.',
   path: '/',
 });
 
@@ -60,9 +59,7 @@ function HomeSectionsFallback() {
   );
 }
 
-export default async function Home() {
-  const availableCountries = await getAvailableCountries();
-
+export default function Home() {
   return (
     // `@container`: el carrusel de coleccionables mide sus tarjetas contra este
     // ancho para que coincidan con las de la rejilla de mangas.
@@ -79,7 +76,7 @@ export default async function Home() {
 
       {/* Orden: primero qué comprar, luego cómo funciona el pedido (la duda que
           aparece después de ver productos), y al final dónde encontrarnos. */}
-      <OrderPoliciesSection countries={availableCountries} />
+      <OrderPoliciesSection />
       <NextEventSection />
       <StoreSection />
 

@@ -10,13 +10,13 @@ export const ITEMS_PER_PAGE = 18;
 export const MIN_SEARCH_LENGTH = 3;
 
 /**
- * `recommended`: primero lo que está en stock (se entrega ya), después las
- * preventas y al final los agotados; dentro de cada grupo, por título.
- * Antes el orden por defecto era alfabético y el catálogo abría con 18
- * preventas y una imagen rota, mientras los 155 productos en stock solo
- * aparecían si alguien filtraba. "Más recientes" se quitó: el catálogo se
- * importó en bloque y la fecha de alta no dice nada.
+ * Lo único que se muestra y se vende en la web: no se hacen preventas
+ * (decisión del 2026-12-31). Todas las lecturas públicas de `products` filtran
+ * por este estado; el admin sigue viendo el catálogo completo.
  */
+export const SELLABLE_STOCK_STATUS = 'in_stock';
+
+/** `recommended`: primero los destacados del admin y después por título. */
 export const SORT_OPTIONS = ['recommended', 'name_asc', 'price_asc', 'price_desc'] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
 export const DEFAULT_SORT: SortOption = 'recommended';

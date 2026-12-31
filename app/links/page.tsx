@@ -7,8 +7,6 @@ import {
   Facebook,
   Mail,
   BookOpen,
-  Sparkles,
-  Clock,
   ArrowRight,
 } from 'lucide-react';
 import MangaMarqueeBackground from './MangaMarqueeBackground';
@@ -21,7 +19,7 @@ const MARQUEE_COVERS = Array.from(
 
 export const metadata: Metadata = {
   title: 'Enlaces',
-  description: 'Todos nuestros enlaces: catálogo, preventas, ofertas y redes sociales de Neko Manga Cix.',
+  description: 'Todos nuestros enlaces: catálogo, WhatsApp y redes sociales de Neko Manga Cix.',
   robots: { index: false, follow: false },
 };
 
@@ -59,27 +57,11 @@ const LINKS: LinkItem[] = [
   {
     href: '/products',
     title: 'Catálogo completo',
-    subtitle: 'Manga, figuras y más',
+    subtitle: 'Manga y figuras en stock',
     icon: <BookOpen size={20} />,
     accent: 'from-[#ec4899] to-[#f97316]',
     arrow: 'text-white',
     primary: true,
-  },
-  {
-    href: '/products?stock=preorder',
-    title: 'Preventas activas',
-    subtitle: 'Reserva con el 50% de adelanto',
-    icon: <Clock size={20} />,
-    accent: 'from-[#06b6d4] to-[#2b496d]',
-    arrow: 'text-[#06b6d4]',
-  },
-  {
-    href: '/products?stock=in_stock',
-    title: 'Ofertas y stock ✨',
-    subtitle: 'Disponible para envío inmediato',
-    icon: <Sparkles size={20} />,
-    accent: 'from-[#eab308] to-[#ec4899]',
-    arrow: 'text-[#eab308]',
   },
   {
     href: `https://wa.me/${WHATSAPP_NUMBER}?text=Hola%20Neko%20Manga%20Cix%2C%20quiero%20consultar`,

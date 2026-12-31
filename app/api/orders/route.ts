@@ -6,6 +6,7 @@ import { calculateCartTotals } from '@/lib/domain/cart/calculate';
 import { dbRowToPromotion, validateCoupon, applyCouponDiscount, type DbPromotion } from '@/lib/promotions';
 import { getActiveCampaignForCountry } from '@/lib/campaigns';
 import type { StockStatus } from '@/lib/products';
+import { SELLABLE_STOCK_STATUS } from '@/lib/domain/products/catalogOptions';
 import type { CartItem } from '@/context/CartContext';
 import type { CountryCode } from '@/lib/constants/countries';
 import { getShippingZone } from '@/lib/domain/shipping/zones';
@@ -86,6 +87,15 @@ export async function POST(req: NextRequest) {
         countryCode: p.country_code as CountryCode,
       });
     }
+  }
+
+  // Un carrito guardado de antes puede traer una preventa o algo ya vendido.
+  const unavailable = [...priceMap.values()].filter((p) => p.stockStatus !== SELLABLE_STOCK_STATUS);
+  if (unavailable.length > 0) {
+    return NextResponse.json(
+      { error: `Ya no tenemos en stock: ${unavailable.map((p) => p.title).join(', ')}. Quítalo del carrito para continuar.` },
+      { status: 409 }
+    );
   }
 
   // Determinar elegibilidad primera compra en servidor (no confiamos en el cliente)

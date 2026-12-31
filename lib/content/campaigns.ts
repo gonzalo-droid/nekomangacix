@@ -132,7 +132,7 @@ const FALLBACK_SLIDE: HeroSlide = {
   tone: 'general',
   kicker: 'Neko Manga Cix',
   title: 'Manga en español y coleccionables originales',
-  subtitle: 'Tomos en stock y en preventa, con envíos a todo el Perú y recojo gratis en Chiclayo.',
+  subtitle: 'Tomos en stock, con envíos a todo el Perú y recojo gratis en Chiclayo.',
   primary: { label: 'Ver catálogo', href: '/products' },
   secondary: { label: 'Cómo funciona', href: '#home-politicas' },
 };

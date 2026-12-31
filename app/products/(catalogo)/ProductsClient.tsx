@@ -24,7 +24,7 @@ interface Props {
   totalPages: number;
   facets: FacetCounts;
   query: CatalogQuery;
-  /** Encabezado de una vista con página propia ("Preventas de manga"). */
+  /** Encabezado de una vista con página propia ("Manga en español"). */
   heading?: string | null;
   /** Productos parecidos cuando la búsqueda no tuvo coincidencias exactas. */
   similar?: Product[];
@@ -159,12 +159,10 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
     onDemographicChange: (v: Demographic[]) => syncUrl({ demographic: v }),
     onCountryChange: (v: CountryCode[]) => syncUrl({ country: v }),
     onEditorialChange: (v: string[]) => syncUrl({ editorial: v }),
-    onStockChange: (v: string[]) => syncUrl({ stock: v }),
     selectedType: query.types,
     selectedDemographic: query.demographics,
     selectedCountry: query.countries,
     selectedEditorial: query.editorials,
-    selectedStock: query.stock,
     initialSearch: query.search,
     initialAuthor: query.author,
     initialMinPrice: query.minPrice,
@@ -173,11 +171,10 @@ export default function ProductsClient({ products, total, totalPages, facets, qu
     demographicCounts: facets.demographic,
     countryCounts: facets.country,
     editorialCounts: facets.editorial,
-    stockCounts: facets.stock,
   };
 
   const hasActiveFilters =
-    query.types.length > 0 || query.stock.length > 0 || query.countries.length > 0 ||
+    query.types.length > 0 || query.countries.length > 0 ||
     query.editorials.length > 0 || query.demographics.length > 0;
 
   const firstShown = products.length > 0 ? (query.page - 1) * ITEMS_PER_PAGE + 1 : 0;

@@ -25,7 +25,7 @@ const SHIPPING = 'Envíos a todo el Perú desde Chiclayo.';
 const BASE: CatalogSeo = {
   title: 'Catálogo de manga y coleccionables',
   heading: null,
-  description: `Catálogo de manga en español y coleccionables originales: filtra por editorial, tipo, precio y disponibilidad. ${SHIPPING}`,
+  description: `Catálogo de manga en español y coleccionables originales: filtra por editorial, tipo y precio. ${SHIPPING}`,
   path: '/products',
   index: true,
 };
@@ -57,17 +57,6 @@ const TYPE_VIEWS: Record<ProductType, { title: string; description: string }> = 
   },
 };
 
-const STOCK_VIEWS: Record<string, { title: string; description: string }> = {
-  preorder: {
-    title: 'Preventas de manga',
-    description: `Reserva tu manga en preventa y asegura tu tomo antes de que llegue. ${SHIPPING}`,
-  },
-  in_stock: {
-    title: 'Manga y coleccionables en stock',
-    description: `Productos en stock, listos para enviar. ${SHIPPING}`,
-  },
-};
-
 /** Vista filtrada que no merece página propia en Google. */
 function notIndexable(): CatalogSeo {
   return { ...BASE, path: null, index: false };
@@ -91,8 +80,8 @@ function withProducts(view: CatalogSeo, count: number | undefined, overview: Fac
  *
  * Los filtros se combinan de miles de formas y casi todas son la misma lista
  * reordenada, así que solo se indexa el catálogo general y las vistas de un
- * único filtro que alguien buscaría por sí mismas: un tipo de producto, las
- * preventas, lo que hay en stock, una editorial o un país de origen. El resto
+ * único filtro que alguien buscaría por sí mismas: un tipo de producto, una
+ * editorial o un país de origen. El resto
  * (búsquedas, combinaciones, orden, rango de precio, página 2 en adelante)
  * sale con `noindex, follow`.
  *
@@ -108,7 +97,7 @@ export function describeCatalogView(q: CatalogQuery, overview: FacetCounts): Cat
     Boolean(q.search) || Boolean(q.author) || Boolean(q.series) ||
     q.minPrice !== null || q.maxPrice !== null || q.demographics.length > 0;
   const facetValues =
-    q.types.length + q.countries.length + q.editorials.length + q.stock.length;
+    q.types.length + q.countries.length + q.editorials.length;
 
   if (hasFreeFilters || facetValues !== 1 || q.sort !== DEFAULT_SORT || q.page !== 1) {
     return notIndexable();
@@ -123,16 +112,6 @@ export function describeCatalogView(q: CatalogQuery, overview: FacetCounts): Cat
     );
   }
 
-  if (q.stock.length === 1) {
-    const view = STOCK_VIEWS[q.stock[0]];
-    if (!view) return notIndexable();
-    return withProducts(
-      { ...view, heading: view.title, path: `/products?stock=${q.stock[0]}`, index: true },
-      overview.stock[q.stock[0]],
-      overview,
-    );
-  }
-
   if (q.editorials.length === 1) {
     const editorial = q.editorials[0];
     if (!ALL_EDITORIALS.includes(editorial)) return notIndexable();
@@ -141,7 +120,7 @@ export function describeCatalogView(q: CatalogQuery, overview: FacetCounts): Cat
       {
         title,
         heading: `Catálogo ${editorial}`,
-        description: `Todos los títulos de ${editorial} disponibles en Perú, en stock y en preventa. ${SHIPPING}`,
+        description: `Todos los títulos de ${editorial} en stock en Perú. ${SHIPPING}`,
         path: `/products?editorial=${encodeURIComponent(editorial)}`,
         index: true,
       },
@@ -173,7 +152,6 @@ export function describeCatalogView(q: CatalogQuery, overview: FacetCounts): Cat
 export function indexableCatalogPaths(overview: FacetCounts): string[] {
   const candidates: Record<string, string>[] = [
     ...(Object.keys(TYPE_VIEWS) as ProductType[]).map((type) => ({ type })),
-    ...Object.keys(STOCK_VIEWS).map((stock) => ({ stock })),
     ...ALL_EDITORIALS.map((editorial) => ({ editorial })),
     ...COUNTRY_CODES.map((country) => ({ country })),
   ];

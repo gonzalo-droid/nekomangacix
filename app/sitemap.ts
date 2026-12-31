@@ -27,8 +27,8 @@ const STATIC_ROUTES: Entry[] = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Las vistas del catálogo con página propia (un tipo, preventas, en stock,
-  // una editorial, un país), solo las que hoy tienen productos: la misma regla
+  // Las vistas del catálogo con página propia (un tipo, una
+  // editorial, un país), solo las que hoy tienen productos: la misma regla
   // que aplica la página al decidir su `index`/`noindex`.
   const catalogRoutes: Entry[] = indexableCatalogPaths(await getCatalogOverview()).map((path) => ({
     url: absoluteUrl(path),

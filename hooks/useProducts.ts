@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Product, products as defaultProducts, StockStatus } from '@/lib/products';
 import { createSupabaseClient } from '@/core/supabase/client';
 import { dbRowToProduct } from '@/lib/productMappers';
+import { SELLABLE_STOCK_STATUS } from '@/lib/domain/products/catalogOptions';
 
 const STORAGE_KEY = 'neko-manga-uploaded-products';
 
@@ -28,6 +29,7 @@ export function useProducts() {
             .from('products')
             .select('*')
             .eq('is_active', true)
+            .eq('stock_status', SELLABLE_STOCK_STATUS)
             .order('created_at', { ascending: false });
 
           if (!error && data !== null) {
