@@ -231,6 +231,11 @@ export async function queryCatalogPage(
     .order('id', { ascending: true })
     .range(from, from + ITEMS_PER_PAGE - 1);
 
+  // PostgREST responde 416 (PGRST103) cuando el offset pasa la última fila.
+  // Desde que el catálogo muestra solo lo que hay en stock, los buscadores
+  // siguen pidiendo páginas viejas (la 320, la 333…): eso no es una base caída,
+  // es una página que ya no existe, y la página decide qué mostrar.
+  if (error?.code === 'PGRST103') return { products: [], total: null };
   if (error || !data) throw new CatalogUnavailableError('page', error);
 
   return {

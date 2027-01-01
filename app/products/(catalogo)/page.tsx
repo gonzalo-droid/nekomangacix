@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { unstable_cache } from 'next/cache';
+import { notFound } from 'next/navigation';
 import ProductsClient from './ProductsClient';
 import {
   ITEMS_PER_PAGE,
@@ -76,6 +77,9 @@ export default async function ProductsPage({ searchParams }: Props) {
   const { products, total, facets } = await loadCatalogView(query);
 
   const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
+  // Una página después de la última no existe: 404, para que Google la suelte,
+  // en vez de una página de error que además reintenta contra la base.
+  if (query.page > totalPages) notFound();
   // Búsqueda sin coincidencias exactas: se ofrecen los más parecidos en vez
   // de una página vacía (errores de tipeo, nombres alternativos).
   const similar = query.search && total === 0 ? await querySimilarProducts(query.search) : [];
